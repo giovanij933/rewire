@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-TFM47xL7Agh+CWaXAToCtyKc5FwJqNyGulmKqOQgBew='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ja7HraQkMjH2FDGJrsYn03vfwms5QSRUKLkZlHQ27AA='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -671,7 +671,7 @@ function dangerPlan(L,nx){
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
 // the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
 // bright while the others dim
-function gauge(segs,label){return UI.gauge(segs,label,{off:xoff})}
+function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
@@ -833,13 +833,13 @@ function render(){
    <form id="ob" class="chips"><input name="n" required autocomplete="off" placeholder="The habit to break" aria-label="The habit to break" style="flex:1;min-width:200px;width:auto"><button class="pri">Start</button><button type="button" data-a="sample">Load sample</button></form></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Clean streak</p><div class="k">Since last slip</div><div class="big pos">${S.bad.length?span(st.cur):'—'}</div>
-  ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—')}
+  ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—','of goal')}
   ${lg('bgp','Current',span(st.cur))}${lg('bgd','Best',span(st.best))}${lg('bgd','Goal',(st.goal||'—')+' days')}</div>
  <div class="card"><p class="h">Resist rate</p><div class="k">Urges logged</div><div class="big">${s.urges}</div>
-  ${gauge([[se.urges?se.r/se.urges:0,'sg','ev:resist',`Beaten: ${se.r}`],[se.urges?se.s/se.urges:0,'sr','ev:slip',`Slipped: ${se.s}`]],pct(se.r,se.urges))}
+  ${gauge([[se.urges?se.r/se.urges:0,'sg','ev:resist',`Beaten: ${se.r}`],[se.urges?se.s/se.urges:0,'sr','ev:slip',`Slipped: ${se.s}`]],pct(se.r,se.urges),'beaten')}
   ${lg('bgp','Beaten',se.r,pct(se.r,se.urges),'ev:resist')}${lg('bgn','Slipped',se.s,pct(se.s,se.urges),'ev:slip')}${lg('bgd','Clean days',sc.cleanDays,pct(sc.cleanDays,sc.dk.length),'dres:clean','Days with no slip — click to show only these')}</div>
  <div class="card"><p class="h">Good habits</p><div class="k">Done in range</div><div class="big">${s.done}</div>
-  ${gauge([[tgt?Math.min(1,dn/tgt):0,'sg',0,`Today: ${dn} of ${tgt} done`]],tgt?`${dn}/${tgt}`:'—')}
+  ${gauge([[tgt?Math.min(1,dn/tgt):0,'sg',0,`Today: ${dn} of ${tgt} done`]],tgt?`${dn}/${tgt}`:'—','today')}
   ${gs.map(([k,n])=>lg('bgp',esc(k),n,'','g:'+k)).join('')||lg('bgd','None yet','—')}</div>
  <div class="card"><p class="h">Saved</p><div class="k">By urges beaten</div><div class="big pos">${sv}</div>
   ${ev('Urges beaten',s.r,s.r,'ev:resist')}${ev('Avg urge strength',s.int==null?'—':s.int.toFixed(1)+' / 10',0,'',`Average of ${s.urges} urge${s.urges===1?'':'s'}, 1–10`)}
