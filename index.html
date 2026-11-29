@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-WqRdxdQnCvLAsFoBYbw+t1Bbmoa1AKv/zeZCvDw8BqQ='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-Yx0oCoHh/RFviPLDZkWAoDLINL3wISumlTL9ZF1MImU='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -336,7 +336,8 @@ const LINKS={
   // g.ex = which exercise (Walk, Run, Push-up…); these log straight into TRAINING
   cardio:{app:'TRAINING',name:'Cardio',f:(e,g)=>e.type==='C'&&(!g.ex||e.ex===g.ex),q:'min'},
   reps:{app:'TRAINING',name:'Bodyweight reps',f:(e,g)=>e.type==='B'&&e.ex===g.ex,q:'reps',hide:1},
-  workout:{app:'TRAINING',name:'Workout',f:e=>e.type!=='S',day:1,act:'go'},
+  // "+ Done": TRAINING's today's workout as planned, logged there in one tap (Start stays one tap away in it)
+  workout:{app:'TRAINING',name:'Workout',f:e=>e.type!=='S',day:1,act:'asplanned',btn:'+ Done'},
   stretch:{app:'TRAINING',name:'Stretch',f:e=>e.type==='S',day:1,act:'go'},
   meals:{app:'NUTRITION',name:'Log meals',act:'quick'},
   bowl:{app:'NUTRITION',name:'Eat the balanced bowl',f:e=>e.kind==='bowl',act:'cook'},
@@ -751,7 +752,7 @@ function today(){
 }
 
 // a good habit's done button: REWIRE's own form, or the app it's saved in (x = extra attributes)
-const doneBtn=(g,x='')=>{const lk=LINKS[g.link];return `<button data-a="done" data-v="${esc(g.name)}"${x}>${lk&&!quickLog(g.link)?'Log in '+AN(lk.app):'+ Done'}</button>`};
+const doneBtn=(g,x='')=>{const lk=LINKS[g.link];return `<button data-a="done" data-v="${esc(g.name)}"${x}>${lk&&!quickLog(g.link)?lk.btn||'Log in '+AN(lk.app):'+ Done'}</button>`};
 
 // the log's columns, for sorting and filtering (UI.filter); the last column holds the row's buttons
 const LOGC=[{label:'Time (local)',get:e=>e.at,type:'time'},{label:'Event',get:e=>e.t==='done'?'Good':e.t==='slip'?'Slip':'Beat urge'},{label:'Breaking',get:e=>e.b?badOf(e.b)?.name:null},
@@ -1456,7 +1457,7 @@ function planRows(){
   const top=Object.entries(C).sort((a,b)=>b[1]-a[1]),art=top.length&&window.UBM?UBM.art([top[0][0]],top.slice(1).filter(([,n])=>n>=B.length*.1).map(([k])=>k)):undefined;
   // here: what the button does in REWIRE's own Up next card (UI.upNext), where TODAY's 'plan' would only lead to it:
   // log the swap (its own words: + Done, or Log in the app it's saved in), or pick one
-  const here=(X,done=X.done)=>{if(done)return {act:''};const g=X.sw&&S.good.find(x=>x.name===X.sw.g),lk=g&&LINKS[g.link];return g?{act:'swap',btn:lk&&!quickLog(g.link)?'Log in '+AN(lk.app):'+ Done'}:{act:'habits',btn:'Pick one'}};
+  const here=(X,done=X.done)=>{if(done)return {act:''};const g=X.sw&&S.good.find(x=>x.name===X.sw.g),lk=g&&LINKS[g.link];return g?{act:'swap',btn:lk&&!quickLog(g.link)?lk.btn||'Log in '+AN(lk.app):'+ Done'}:{act:'habits',btn:'Pick one'}};
   // the danger hour's row by where the day is: before it Ready, from the hour before to its end Now (Start: the swap),
   // once it's over (k 'Over') how it went. Every row says how the hour is going: a slip in it says when; the swap done
   // in it is Beaten, and so is the hour gone by with no slip (an urge beaten, or none at all). A done row never says
