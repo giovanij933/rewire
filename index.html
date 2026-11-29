@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ywm63FTeJ2Fhf74r2E4yRztC/WLUkosiLAxb8fWq3OY='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ja7HraQkMjH2FDGJrsYn03vfwms5QSRUKLkZlHQ27AA='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -85,7 +85,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .eqs{display:flex;gap:22px;flex-wrap:wrap}
 .eqs div{display:flex;flex-direction:column;gap:2px}
 .chart{display:block;width:100%;height:160px}
-.cap{font-size:10.5px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+.cap{font-size:11px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
 .chart *{vector-effect:non-scaling-stroke}
 .chart .ln{fill:none;stroke-width:1.5}
 .chart .z{stroke:var(--line2);stroke-dasharray:4 4}
@@ -169,7 +169,7 @@ label.ck input{width:auto}
 }
 .bga{background:var(--accent)}
 .tb{display:flex;gap:6px;flex:none}
-.dd{font-size:11.5px;color:var(--tx);margin-top:3px}.dd::first-letter{color:var(--success-text)}.sm{font-size:11px;margin-top:2px}
+.dd{font-size:12px;color:var(--tx);margin-top:3px}.dd::first-letter{color:var(--success-text)}.sm{font-size:11px;margin-top:2px}
 a.btn{display:inline-block;border:1px solid var(--line2);padding:7px 10px;font-size:12px;letter-spacing:.03em;color:var(--tx);text-decoration:none}
 a.btn:hover{border-color:var(--accent);color:var(--accent-text)}
 a.btn.sm{padding:2px 7px;font-size:11px}
@@ -669,12 +669,9 @@ function dangerPlan(L,nx){
 
 /* ---------- svg ---------- */
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
-// a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays bright while the others dim
-function gauge(segs,label){
-  let off=0;
-  const arcs=segs.map(([v,c,f,t])=>{const a=`<path class="${c}${f?' pick'+(xoff(f)?' off':''):''}" d="${ARC}" pathLength="100" stroke-dasharray="${(v*100).toFixed(2)} 100" stroke-dashoffset="${(-off*100).toFixed(2)}"${f?` data-a="xf" data-v="${f}"`:''}>${t?`<title>${esc(t)}</title>`:''}</path>`;off+=v;return a}).join('');
-  return `<svg class="gauge" viewBox="0 0 120 120"><path class="s0" d="${ARC}"/>${arcs}<text x="60" y="68" text-anchor="middle"${String(label).length>6?' class="sm"':''}>${label}</text></svg>`;
-}
+// the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
+// bright while the others dim
+function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
@@ -749,7 +746,7 @@ function today(){
   const good=left.map(g=>{const D=L.filter(e=>isDone(e)&&e.g===g.name).sort((a,b)=>a.at-b.at),n=D.length,tg=g.target||1;
     const dl=D.slice(-3).map(e=>`<div class="dd">✓ ${new Date(e.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}${doneDet(e)?' · '+esc(doneDet(e)):''}${e.note?` <span class="dim">— ${esc(e.note.length>48?e.note.slice(0,47)+'…':e.note)}</span>`:''}</div>`).join('');
     const lk=LINKS[g.link],none=lk&&!appRows(lk.app);
-    return `<div class="trow"><div><b class="${n>=tg?'pos':''}">${esc(g.name)}</b><div class="dim">${n} / ${tg} today${n>=tg?' ✓':''}${lk?` · via ${AN(lk.app)}${none?' (no data here yet)':''}`:''}</div>${dl}</div>
+    return `<div class="trow"><div><b class="${n>=tg?'pos':''}">${esc(g.name)}</b><div class="dim">${n} / ${tg} today${n>=tg?' ✓':''}${lk?` · via ${AN(lk.app)}${none?` · nothing in ${AN(lk.app)} yet`:''}`:''}</div>${dl}</div>
      <span class="tb">${doneBtn(g)}</span></div>`}).join('');
   // under Up next's danger-hour row (UI.upNext, the same card in every app): the habits, to log as you go. The ones
   // done today fold into a line at the end, so the list is what's left (the log and TODAY have the times)
@@ -813,7 +810,9 @@ function render(){
     dn=S.good.reduce((a,g)=>a+Math.min(g.target||1,TD.filter(e=>e.g===g.name).length),0);
   $('[data-f=h]').innerHTML='<option value="all">All habits</option>'+S.bad.map(b=>`<option value="${b.id}"${b.id===U.h?' selected':''}>${esc(b.name)}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
-  $('#scope').textContent=`Statistics for ${U.h==='all'?'All Habits':badOf(U.h).name} — ${RANGES[U.range]||dlabel(U.range)}`+(s.dk.length?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk[s.dk.length-1])}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk[s.dk.length-1])}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
   const sv=[s.saved.$?money(s.saved.$,'$'):'',s.saved.min?money(s.saved.min,'min'):''].filter(Boolean).join(' + ')||'—';
   const trend=s.early!=null&&s.late!=null&&s.urges>=4?s.late-s.early:null;
   // a card that sets a filter leaves that filter out, so it keeps every option and highlights the chosen one
@@ -828,17 +827,19 @@ function render(){
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+(S.bad.length?UI.upNext({app:'rewire',id:'plan',extra:today()}):''),{now:true});
-  UI.paint($('#app'),`${S.bad.length?'':`<div class="card empty"><p class="h">What do you want to break?</p><p class="dim">Name the habit, then choose the good habits that replace it. Good habits can link to MIND, TRAINING, NUTRITION, LEARN and JOURNAL and tick themselves off when you log there.</p>
-   <form id="ob" class="chips"><input name="n" required autocomplete="off" placeholder="The habit to break" aria-label="The habit to break" style="flex:1;min-width:200px;width:auto"><button class="pri">Start</button><button type="button" data-a="sample">Load sample</button></form></div>`}
+  UI.firstRun(!S.bad.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.bad.length?`<div class="card empty"><p class="h">What do you want to break?</p><p class="dim">Name the habit, then choose the good habits that replace it. Good habits can link to MIND, TRAINING, NUTRITION, LEARN and JOURNAL and tick themselves off when you log there.</p>
+   <form id="ob" class="chips"><input name="n" required autocomplete="off" placeholder="The habit to break" aria-label="The habit to break" style="flex:1;min-width:200px;width:auto"><button class="pri">Start</button><button type="button" data-a="sample">Load sample</button></form></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Clean streak</p><div class="k">Since last slip</div><div class="big pos">${S.bad.length?span(st.cur):'—'}</div>
-  ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—')}
+  ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—','of goal')}
   ${lg('bgp','Current',span(st.cur))}${lg('bgd','Best',span(st.best))}${lg('bgd','Goal',(st.goal||'—')+' days')}</div>
  <div class="card"><p class="h">Resist rate</p><div class="k">Urges logged</div><div class="big">${s.urges}</div>
-  ${gauge([[se.urges?se.r/se.urges:0,'sg','ev:resist',`Beaten: ${se.r}`],[se.urges?se.s/se.urges:0,'sr','ev:slip',`Slipped: ${se.s}`]],pct(se.r,se.urges))}
+  ${gauge([[se.urges?se.r/se.urges:0,'sg','ev:resist',`Beaten: ${se.r}`],[se.urges?se.s/se.urges:0,'sr','ev:slip',`Slipped: ${se.s}`]],pct(se.r,se.urges),'beaten')}
   ${lg('bgp','Beaten',se.r,pct(se.r,se.urges),'ev:resist')}${lg('bgn','Slipped',se.s,pct(se.s,se.urges),'ev:slip')}${lg('bgd','Clean days',sc.cleanDays,pct(sc.cleanDays,sc.dk.length),'dres:clean','Days with no slip — click to show only these')}</div>
  <div class="card"><p class="h">Good habits</p><div class="k">Done in range</div><div class="big">${s.done}</div>
-  ${gauge([[tgt?Math.min(1,dn/tgt):0,'sg',0,`Today: ${dn} of ${tgt} done`]],tgt?`${dn}/${tgt}`:'—')}
+  ${gauge([[tgt?Math.min(1,dn/tgt):0,'sg',0,`Today: ${dn} of ${tgt} done`]],tgt?`${dn}/${tgt}`:'—','today')}
   ${gs.map(([k,n])=>lg('bgp',esc(k),n,'','g:'+k)).join('')||lg('bgd','None yet','—')}</div>
  <div class="card"><p class="h">Saved</p><div class="k">By urges beaten</div><div class="big pos">${sv}</div>
   ${ev('Urges beaten',s.r,s.r,'ev:resist')}${ev('Avg urge strength',s.int==null?'—':s.int.toFixed(1)+' / 10',0,'',`Average of ${s.urges} urge${s.urges===1?'':'s'}, 1–10`)}
@@ -1508,8 +1509,10 @@ function heroToday(){
   // so tapping it shows the same urges below; weeks start on Sunday, as the range filter has them
   const per=k=>{const h=U.h,r=U.range;U.h='all';U.range=k;const s=stats(view(true,'*'));U.h=h;U.range=r;return s};
   const td=per('today'),wk=per('week'),mo=per('month'),yr=per('year'),pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-  const tone=x=>x.s?'neg':x.r?'pos':'';   // green: urges beaten and no slips; red: any slip
-  const tile=(k,label,x,value,sub)=>({label,value,tone:tone(x),sub,attrs:{'data-a':'rng','data-v':k,'aria-label':`${label}: ${x.r} of ${pl(x.urges,'urge')} beaten, ${pl(x.s,'slip')}. Show ${label.toLowerCase()} below`},on:U.range===k});
+  // green: urges beaten and no slips; red: a slip today or this week. A month or a year with a slip is plain: 97% of a
+  // year's urges beaten read red, and a year with any slip always would
+  const tone=(x,k)=>x.s?(k==='today'||k==='week'?'neg':''):x.r?'pos':'';
+  const tile=(k,label,x,value,sub)=>({label,value,tone:tone(x,k),sub,attrs:{'data-a':'rng','data-v':k,'aria-label':`${label}: ${x.r} of ${pl(x.urges,'urge')} beaten, ${pl(x.s,'slip')}. Show ${label.toLowerCase()} below`},on:U.range===k});
   return UI.hero({key:'rewire',title:'Today',sub:`Clean ${span(st.cur)} · goal ${st.goal||30} days`,
     stats:[tile('today','Today',td,`${td.r} beaten`,`${pl(td.s,'slip')} · ${pl(td.done,'habit')} done`),
       tile('week','Week',wk,pct(wk.r,wk.urges),wk.urges?`${wk.r} of ${pl(wk.urges,'urge')}`:'no urges yet'),
