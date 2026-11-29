@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-Yx0oCoHh/RFviPLDZkWAoDLINL3wISumlTL9ZF1MImU='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ywm63FTeJ2Fhf74r2E4yRztC/WLUkosiLAxb8fWq3OY='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -276,6 +276,10 @@ dialog.rvd{width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .rv blockquote{margin:0 0 8px;padding:2px 0 2px 12px;border-left:2px solid var(--border);white-space:pre-wrap}
 .cd.p,.cd.n{color:var(--tx)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
 .nm{color:var(--tx);font-weight:500}
+/* the log: the name cell is the phone's first line (ui.css, table.ui-lg), so wider screens hide it and every value sits under
+   its heading; on phones a note gets its own line under the summary */
+@media (min-width:641px){table.ui-lg td.lh{display:none}}
+table.ui-lg .lpn{margin-top:2px;color:var(--text-secondary);font-style:italic;white-space:normal}
 </style>
 </head>
 <body>
@@ -449,10 +453,14 @@ function linked(){
   S.good.forEach(g=>{
     const L=LINKS[g.link];if(!L)return;
     const rows=cache[L.app]??=appRows(L.app)||[],seen=new Set(),src=cache[L.app+'#']??=peek(APPS[L.app].key);
-    rows.filter(e=>!L.f||L.f(e,g)).forEach(e=>{
+    const M=rows.filter(e=>!L.f||L.f(e,g)),by={};
+    if(L.day)M.forEach(e=>{const at=APPS[L.app].at(e);if(isFinite(at))(by[ymd(new Date(at))]??=[]).push(e)});
+    M.forEach(e=>{
       const at=APPS[L.app].at(e);if(!isFinite(at))return;
       const day=ymd(new Date(at));if(L.day){if(seen.has(day))return;seen.add(day)}
-      out.push({id:'lk-'+g.link+(g.ex||'')+'-'+at,at,t:'done',g:g.name,src:L.app,ro:1,det:detail(APPS[L.app].det(e,src)),note:e.note||''});
+      // a day-level link (a workout, a day of trades) is one row for the day: what the day held, not its first entry's
+      const nm=L.day?[...new Set(by[day].map(x=>x.ex||x.contract).filter(Boolean))]:[];
+      out.push({id:'lk-'+g.link+(g.ex||'')+'-'+at,at,t:'done',g:g.name,src:L.app,ro:1,det:nm.length>1?`${nm.slice(0,2).join(' · ')}${nm.length>2?` + ${nm.length-2} more`:''}`:detail(APPS[L.app].det(e,src)),note:e.note||''});
     });
   });
   return out;
@@ -777,8 +785,8 @@ function table(T){
    <td>${tfmt(e.at)}</td><td class="lk">${what(e)}</td><td class="lm lh"><b>${esc(e.t==='done'?e.g||'Good habit':badOf(e.b)?.name||'Urge')}</b></td><td>${e.b?esc(badOf(e.b)?.name||'—'):na}</td><td>${e.g?esc(e.g):na}${e.t==='done'&&doneDet(e)?`<div class="dim sm">${esc(doneDet(e))}</div>`:''}</td>
    <td class="r">${e.int??na}</td><td class="dim">${esc(e.trig)||'—'}${e.body?.length&&window.UBM?`<div class="sm">felt in ${esc(UBM.words(e.body))}</div>`:''}</td>
    <td class="dim" title="${esc(e.note)}">${esc((e.note||'').length>40?e.note.slice(0,39)+'…':e.note||'')}</td>
-   <td class="lp">${esc([tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t==='done'&&doneDet(e)].filter(Boolean).join(' · '))}</td>
-   <td class="r la">${e.ro?`<a class="btn sm" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}">${e.src}</a>`:`<button data-a="edit" data-v="${e.id}">Edit</button> <button data-a="del" data-v="${e.id}" aria-label="Delete entry">X</button>`}</td></tr>`).join('');
+   <td class="lp">${esc([tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,e.t==='done'&&doneDet(e)].filter(Boolean).join(' · '))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
+   <td class="r la">${e.ro?`<a class="btn sm" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}">Open</a>`:`<button data-a="edit" data-v="${e.id}">Edit</button> <button data-a="del" data-v="${e.id}" aria-label="Delete entry">X</button>`}</td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
   <tbody>${body||'<tr><td colspan="8" class="dim">Nothing in this view_</td></tr>'}</tbody></table></div>
@@ -1184,7 +1192,7 @@ function exportCSV(){
 function sample(){
   // a year of quitting PMO: four or five urges a day at first, strong ones, with a slip most days of the first weeks;
   // fewer and weaker as the months go on, a relapse in the stressful spring, and by now about one mild urge a day. Late
-  // night alone is the peak, then the morning phone check, the work break and the tired evening. Most beaten urges end
+  // night is the peak, then the morning phone check, the work break and the tired evening. Most beaten urges end
   // in the swap: a Mind session late at night, a Workout in the morning and evening, a Study session at the break. The
   // good habits are the ones linked to MIND, LEARN and TRAINING, so those apps' own samples tick them off (and REWIRE
   // never writes demo data into them). Fixed seed: the same sample every time, only the dates move.
@@ -1194,13 +1202,13 @@ function sample(){
   S.bad=[{id,name:'PMO',why:'More energy and focus, and feeling in control again.',cost:30,unit:'min',goal:90,start:at(364,8,0),reps:['Mind session','Study session','Workout']}];
   S.good=[{name:'Mind session',target:1,link:'mind'},{name:'Study session',target:1,link:'study'},{name:'Workout',target:1,link:'workout'}];S.lv=2;
   // each time of day: how likely an urge falls there, its usual triggers and the swap that tends to follow
-  const SLOT=[[22,.36,['Late night','Late night','Alone'],'Mind session'],[8,.24,['Phone in hand','Boredom'],'Workout'],
-    [13,.2,['Work break','Boredom','Stress'],'Study session'],[17,.2,['Tired','Stress','Alone'],'Workout']];
+  const SLOT=[[22,.36,['Late night','Late night','Lonely'],'Mind session'],[8,.24,['Phone in hand','Boredom'],'Workout'],
+    [13,.2,['Work break','Boredom','Stress'],'Study session'],[17,.2,['Tired','Stress','Lonely'],'Workout']];
   // the slips, by week: most in the first month, a few after, the spring relapse (weeks 17-20), then two in the second half
   const SLIP={0:3,1:3,2:2,3:2,4:1,5:1,7:1,9:1,12:1,17:2,18:2,19:1,20:1,36:1,44:1};
   const SN=['Phone in bed after midnight. Knew where it was going.','Home alone all evening and gave in.','Bad day, used it to switch off.'];
   let s2=7331;const r2n=()=>((s2=Math.imul(s2^s2>>>15,2246822507)^Math.imul(s2^s2>>>13,3266489909),(s2^=s2>>>16)>>>0)/4294967296);
-  const FELT={'Late night':['head','head','hands','hands','chest'],'Alone':['chest','chest','head','stomach'],'Phone in hand':['hands','hands','hands','hands','head'],'Tired':['head','head','shoulders','hands'],
+  const FELT={'Late night':['head','head','hands','hands','chest'],'Lonely':['chest','chest','head','stomach'],'Phone in hand':['hands','hands','hands','hands','head'],'Tired':['head','head','shoulders','hands'],
     'Boredom':['hands','hands','head','legs','legs'],'Work break':['hands','head','shoulders','legs'],'Stress':['chest','chest','stomach','stomach','shoulders','throat']};
   const felt=(trig,int)=>{if(r2n()<.12)return null;const a=FELT[trig]||['chest'],B=new Set([a[Math.floor(r2n()*a.length)]]);
     if(int>=7&&r2n()<.6)B.add(r2n()<.6?'chest':'stomach');else if(r2n()<.25)B.add(a[Math.floor(r2n()*a.length)]);return UBM.REG.map(r=>r[0]).filter(k=>B.has(k))};
