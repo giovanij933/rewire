@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ja7HraQkMjH2FDGJrsYn03vfwms5QSRUKLkZlHQ27AA='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-+A8iVve0qwyck8aF6H7olI8MUwcbYU6NqTlmLtdzh6c='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -341,7 +341,7 @@ const LINKS={
   cardio:{app:'TRAINING',name:'Cardio',f:(e,g)=>e.type==='C'&&(!g.ex||e.ex===g.ex),q:'min'},
   reps:{app:'TRAINING',name:'Bodyweight reps',f:(e,g)=>e.type==='B'&&e.ex===g.ex,q:'reps',hide:1},
   // "+ Done": TRAINING's today's workout as planned, logged there in one tap (Start stays one tap away in it)
-  workout:{app:'TRAINING',name:'Workout',f:e=>e.type!=='S',day:1,act:'asplanned',btn:'+ Done'},
+  workout:{app:'TRAINING',name:'Training session',f:e=>e.type!=='S',day:1,act:'asplanned',btn:'+ Done'},
   stretch:{app:'TRAINING',name:'Stretch',f:e=>e.type==='S',day:1,act:'go'},
   meals:{app:'NUTRITION',name:'Log meals',act:'quick'},
   bowl:{app:'NUTRITION',name:'Eat the balanced bowl',f:e=>e.kind==='bowl',act:'cook'},
@@ -352,14 +352,14 @@ const LINKS={
 const GUESS=[[/trade|trading|backtest/i,{link:'trades'}],[/meditat/i,{link:'meditate'}],[/breath/i,{link:'breathwork'}],[/journal/i,{link:'mjournal'}],
   [/stretch|yoga|mobility/i,{link:'stretch'}],[/push-?\s?ups?/i,{link:'reps',ex:'Push-up'}],[/pull-?\s?ups?/i,{link:'reps',ex:'Pull-up'}],[/\bdips?\b/i,{link:'reps',ex:'Dip'}],
   [/walk/i,{link:'cardio',ex:'Walk'}],[/\b(run|jog)/i,{link:'cardio',ex:'Run'}],[/hike/i,{link:'cardio',ex:'Hike'}],[/bike|cycl/i,{link:'cardio',ex:'Bike'}],
-  [/swim/i,{link:'cardio',ex:'Swim'}],[/jump rope/i,{link:'cardio',ex:'Jump Rope'}],[/cardio/i,{link:'cardio'}],[/workout|gym|lift/i,{link:'workout'}],
+  [/swim/i,{link:'cardio',ex:'Swim'}],[/jump rope/i,{link:'cardio',ex:'Jump Rope'}],[/cardio/i,{link:'cardio'}],[/workout|training|gym|lift/i,{link:'workout'}],
   [/\b(meals?|eat|food|cook|breakfast|lunch|dinner|fruit|veg)/i,{link:'meals'}],[/study|lesson|course|\bsql\b|python|tableau|\bsas\b|learn/i,{link:'study'}]];
 const guess=n=>(GUESS.find(([r])=>r.test(n||''))||[])[1]||null;
 // the amount in a habit's name: "Walk 10 min" = 10 minutes, "20 push-ups" = 20 reps
 const amountIn=(n,q)=>{const m=q==='min'?/(\d+)\s*(?:min|minutes?)\b/i.exec(n):/(\d+)/.exec(n);return m?+m[1]:null};
 // every place a habit can log, for the HABITS editor (value = link or link:exercise)
 const TARGETS=[['','Rewire only'],['meditate','Mind · Meditate'],['breathwork','Mind · Breathwork'],['mjournal','Mind · Journal'],['mind','Mind · Any session'],
-  ['workout','Training · Workout'],['stretch','Training · Stretch'],['cardio:Walk','Training · Walk'],['cardio:Run','Training · Run'],['cardio:Bike','Training · Bike'],
+  ['workout','Training · Session'],['stretch','Training · Stretch'],['cardio:Walk','Training · Walk'],['cardio:Run','Training · Run'],['cardio:Bike','Training · Bike'],
   ['cardio:Hike','Training · Hike'],['cardio:Swim','Training · Swim'],['cardio','Training · Any cardio'],['reps:Push-up','Training · Push-ups'],['reps:Pull-up','Training · Pull-ups'],
   ['reps:Dip','Training · Dips'],['meals','Nutrition · Log meals'],['bowl','Nutrition · Balanced bowl'],['study','Learn · Study'],['trades','Journal · Review trades']];
 const tval=g=>g.link?g.link+(g.ex?':'+g.ex:''):'';
@@ -1194,17 +1194,17 @@ function sample(){
   // a year of quitting PMO: four or five urges a day at first, strong ones, with a slip most days of the first weeks;
   // fewer and weaker as the months go on, a relapse in the stressful spring, and by now about one mild urge a day. Late
   // night is the peak, then the morning phone check, the work break and the tired evening. Most beaten urges end
-  // in the swap: a Mind session late at night, a Workout in the morning and evening, a Study session at the break. The
+  // in the swap: a Mind session late at night, a Training session in the morning and evening, a Study session at the break. The
   // good habits are the ones linked to MIND, LEARN and TRAINING, so those apps' own samples tick them off (and REWIRE
   // never writes demo data into them). Fixed seed: the same sample every time, only the dates move.
   let s=20251110;const rnd=()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),(s^=s>>>16)>>>0)/4294967296);
   const pick=a=>a[Math.floor(rnd()*a.length)],gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
   const now=new Date(),id=uid(),at=(ago,h,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-ago,h,m).getTime();
-  S.bad=[{id,name:'PMO',why:'More energy and focus, and feeling in control again.',cost:30,unit:'min',goal:90,start:at(364,8,0),reps:['Mind session','Study session','Workout']}];
-  S.good=[{name:'Mind session',target:1,link:'mind'},{name:'Study session',target:1,link:'study'},{name:'Workout',target:1,link:'workout'}];S.lv=2;
+  S.bad=[{id,name:'PMO',why:'More energy and focus, and feeling in control again.',cost:30,unit:'min',goal:90,start:at(364,8,0),reps:['Mind session','Study session','Training session']}];
+  S.good=[{name:'Mind session',target:1,link:'mind'},{name:'Study session',target:1,link:'study'},{name:'Training session',target:1,link:'workout'}];S.lv=3;
   // each time of day: how likely an urge falls there, its usual triggers and the swap that tends to follow
-  const SLOT=[[22,.36,['Late night','Late night','Lonely'],'Mind session'],[8,.24,['Phone in hand','Boredom'],'Workout'],
-    [13,.2,['Work break','Boredom','Stress'],'Study session'],[17,.2,['Tired','Stress','Lonely'],'Workout']];
+  const SLOT=[[22,.36,['Late night','Late night','Lonely'],'Mind session'],[8,.24,['Phone in hand','Boredom'],'Training session'],
+    [13,.2,['Work break','Boredom','Stress'],'Study session'],[17,.2,['Tired','Stress','Lonely'],'Training session']];
   // the slips, by week: most in the first month, a few after, the spring relapse (weeks 17-20), then two in the second half
   const SLIP={0:3,1:3,2:2,3:2,4:1,5:1,7:1,9:1,12:1,17:2,18:2,19:1,20:1,36:1,44:1};
   const SN=['Phone in bed after midnight. Knew where it was going.','Home alone all evening and gave in.','Bad day, used it to switch off.'];
@@ -1235,7 +1235,7 @@ function sample(){
       if(M[since]&&since===clean)S.notes[key]??=M[since]}
   }
   // very early in the morning nothing has happened yet today: log one beaten urge just before now
-  const e=Date.now()-15*6e4;if(e>=at(0,0,0)&&!S.log.some(x=>x.at>=at(0,0,0)))S.log.push({id:uid(),at:e,t:'resist',b:id,int:3,trig:'Phone in hand',mins:3,g:'Workout',note:''});
+  const e=Date.now()-15*6e4;if(e>=at(0,0,0)&&!S.log.some(x=>x.at>=at(0,0,0)))S.log.push({id:uid(),at:e,t:'resist',b:id,int:3,trig:'Phone in hand',mins:3,g:'Training session',note:''});
   save();boot();
 }
 
@@ -1444,6 +1444,15 @@ function linkAll(){
   });
   S.log=S.log.filter(e=>!moved.has(e.id));S.lv=2;save();
 }
+/* Once: the TRAINING habit is a "Training session", like the Mind session and the Study session beside it. One named
+   "Workout" and linked to TRAINING's workouts takes the new name with its history: its ticks, the swaps logged with
+   urges and the habits it replaces. A name of your own stays; so does "Workout" if a "Training session" is there. */
+function renameAll(){
+  if(S.lv>=3)return;
+  const g=S.good.find(x=>x.name==='Workout'&&x.link==='workout'),n='Training session';
+  if(g&&!S.good.some(x=>x.name===n)){g.name=n;S.bad.forEach(b=>b.reps=b.reps.map(r=>r==='Workout'?n:r));S.log.forEach(e=>{if(e.g==='Workout')e.g=n})}
+  S.lv=3;save();
+}
 /* ---------- TODAY's plan card ----------
    One row: the danger hour and the swap to have ready. From the hour before it to its end the row's Start opens the
    swap itself (act 'swap': the Today card's button, so REWIRE's own form, or the app the habit is saved in); the rest
@@ -1487,7 +1496,7 @@ function showPlan(){
   p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   p.classList.remove('hi');void p.offsetWidth;p.classList.add('hi');p.querySelector('button')?.focus({preventScroll:true});
 }
-function boot(){linkAll();setMonth(S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now());render();planReg()}
+function boot(){linkAll();renameAll();setMonth(S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now());render();planReg()}
 boot();
 if(R)draw();
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
