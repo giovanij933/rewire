@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-PSprj/qaoZv7sLtfO2wy70RbvaWeLMCMjK1MEN6EzYM='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-TFM47xL7Agh+CWaXAToCtyKc5FwJqNyGulmKqOQgBew='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -746,7 +746,7 @@ function today(){
   const good=left.map(g=>{const D=L.filter(e=>isDone(e)&&e.g===g.name).sort((a,b)=>a.at-b.at),n=D.length,tg=g.target||1;
     const dl=D.slice(-3).map(e=>`<div class="dd">✓ ${new Date(e.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}${doneDet(e)?' · '+esc(doneDet(e)):''}${e.note?` <span class="dim">— ${esc(e.note.length>48?e.note.slice(0,47)+'…':e.note)}</span>`:''}</div>`).join('');
     const lk=LINKS[g.link],none=lk&&!appRows(lk.app);
-    return `<div class="trow"><div><b class="${n>=tg?'pos':''}">${esc(g.name)}</b><div class="dim">${n} / ${tg} today${n>=tg?' ✓':''}${lk?` · via ${AN(lk.app)}${none?' (no data here yet)':''}`:''}</div>${dl}</div>
+    return `<div class="trow"><div><b class="${n>=tg?'pos':''}">${esc(g.name)}</b><div class="dim">${n} / ${tg} today${n>=tg?' ✓':''}${lk?` · via ${AN(lk.app)}${none?` · nothing in ${AN(lk.app)} yet`:''}`:''}</div>${dl}</div>
      <span class="tb">${doneBtn(g)}</span></div>`}).join('');
   // under Up next's danger-hour row (UI.upNext, the same card in every app): the habits, to log as you go. The ones
   // done today fold into a line at the end, so the list is what's left (the log and TODAY have the times)
@@ -810,7 +810,9 @@ function render(){
     dn=S.good.reduce((a,g)=>a+Math.min(g.target||1,TD.filter(e=>e.g===g.name).length),0);
   $('[data-f=h]').innerHTML='<option value="all">All habits</option>'+S.bad.map(b=>`<option value="${b.id}"${b.id===U.h?' selected':''}>${esc(b.name)}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
-  $('#scope').textContent=`Statistics for ${U.h==='all'?'All Habits':badOf(U.h).name} — ${RANGES[U.range]||dlabel(U.range)}`+(s.dk.length?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk[s.dk.length-1])}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk[s.dk.length-1])}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
   const sv=[s.saved.$?money(s.saved.$,'$'):'',s.saved.min?money(s.saved.min,'min'):''].filter(Boolean).join(' + ')||'—';
   const trend=s.early!=null&&s.late!=null&&s.urges>=4?s.late-s.early:null;
   // a card that sets a filter leaves that filter out, so it keeps every option and highlights the chosen one
@@ -825,8 +827,10 @@ function render(){
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+(S.bad.length?UI.upNext({app:'rewire',id:'plan',extra:today()}):''),{now:true});
-  UI.paint($('#app'),`${S.bad.length?'':`<div class="card empty"><p class="h">What do you want to break?</p><p class="dim">Name the habit, then choose the good habits that replace it. Good habits can link to MIND, TRAINING, NUTRITION, LEARN and JOURNAL and tick themselves off when you log there.</p>
-   <form id="ob" class="chips"><input name="n" required autocomplete="off" placeholder="The habit to break" aria-label="The habit to break" style="flex:1;min-width:200px;width:auto"><button class="pri">Start</button><button type="button" data-a="sample">Load sample</button></form></div>`}
+  UI.firstRun(!S.bad.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.bad.length?`<div class="card empty"><p class="h">What do you want to break?</p><p class="dim">Name the habit, then choose the good habits that replace it. Good habits can link to MIND, TRAINING, NUTRITION, LEARN and JOURNAL and tick themselves off when you log there.</p>
+   <form id="ob" class="chips"><input name="n" required autocomplete="off" placeholder="The habit to break" aria-label="The habit to break" style="flex:1;min-width:200px;width:auto"><button class="pri">Start</button><button type="button" data-a="sample">Load sample</button></form></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Clean streak</p><div class="k">Since last slip</div><div class="big pos">${S.bad.length?span(st.cur):'—'}</div>
   ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—')}
@@ -1505,8 +1509,10 @@ function heroToday(){
   // so tapping it shows the same urges below; weeks start on Sunday, as the range filter has them
   const per=k=>{const h=U.h,r=U.range;U.h='all';U.range=k;const s=stats(view(true,'*'));U.h=h;U.range=r;return s};
   const td=per('today'),wk=per('week'),mo=per('month'),yr=per('year'),pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-  const tone=x=>x.s?'neg':x.r?'pos':'';   // green: urges beaten and no slips; red: any slip
-  const tile=(k,label,x,value,sub)=>({label,value,tone:tone(x),sub,attrs:{'data-a':'rng','data-v':k,'aria-label':`${label}: ${x.r} of ${pl(x.urges,'urge')} beaten, ${pl(x.s,'slip')}. Show ${label.toLowerCase()} below`},on:U.range===k});
+  // green: urges beaten and no slips; red: a slip today or this week. A month or a year with a slip is plain: 97% of a
+  // year's urges beaten read red, and a year with any slip always would
+  const tone=(x,k)=>x.s?(k==='today'||k==='week'?'neg':''):x.r?'pos':'';
+  const tile=(k,label,x,value,sub)=>({label,value,tone:tone(x,k),sub,attrs:{'data-a':'rng','data-v':k,'aria-label':`${label}: ${x.r} of ${pl(x.urges,'urge')} beaten, ${pl(x.s,'slip')}. Show ${label.toLowerCase()} below`},on:U.range===k});
   return UI.hero({key:'rewire',title:'Today',sub:`Clean ${span(st.cur)} · goal ${st.goal||30} days`,
     stats:[tile('today','Today',td,`${td.r} beaten`,`${pl(td.s,'slip')} · ${pl(td.done,'habit')} done`),
       tile('week','Week',wk,pct(wk.r,wk.urges),wk.urges?`${wk.r} of ${pl(wk.urges,'urge')}`:'no urges yet'),
