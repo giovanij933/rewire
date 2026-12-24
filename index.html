@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-dXPF4O5wetP4PZbXOdsmQEz+huaDxbgnRUmDUU9gDPI='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-Tme37XA6jWsG6f6PVTOuupH/mxk6SEd4l++8x2r5qBs='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -778,19 +778,24 @@ function whereCard(T){
   :`<div class="ubm">${UBM.fig()}<div><p class="dim">While you surf an urge, tap where you feel it: chest, stomach, hands. Over time this shows where your urges sit, and which place holds the strongest ones.</p></div></div>`}</div>`;
 }
 function table(T){
-  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),pages=Math.max(1,Math.ceil(rows.length/PAGE)),na='<span class="dim">—</span>';
-  U.page=Math.min(Math.max(U.page,0),pages-1);
+  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),na='<span class="dim">—</span>';
+  U.page=Math.max(U.page,0);
   const what=e=>e.t==='done'?`<b class="pos">Good</b>${e.src?` <span class="dim">· ${AN(e.src)}</span>`:''}`:e.t==='slip'?`<b class="neg">Slip</b>`:`<b class="pos">Beat urge</b>`;
-  const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(e=>`<tr>
-   <td>${tfmt(e.at)}</td><td class="lk">${what(e)}</td><td class="lm lh"><b>${esc(e.t==='done'?e.g||'Good habit':badOf(e.b)?.name||'Urge')}</b></td><td>${e.b?esc(badOf(e.b)?.name||'—'):na}</td><td>${e.g?esc(e.g):na}${e.t==='done'&&doneDet(e)?`<div class="dim sm">${esc(doneDet(e))}</div>`:''}</td>
+  const pl=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
+  // newest first, a header for each day with how it went, and "Show 20 more" (UI.filter(…).list)
+  const L=F.list(rows,{at:e=>e.at,cols:8,shown:(U.page+1)*PAGE,step:PAGE,more:'data-a="pn"',
+   day:D=>{const n=t=>D.filter(e=>e.t===t).length,g=n('done'),r=n('resist'),x=n('slip');
+    return [g&&pl(g,'good habit'),r&&`${pl(r,'urge')} beaten`,x&&`<span class="neg">${pl(x,'slip')}</span>`].filter(Boolean).join(' · ')},
+   row:(e,d)=>`<tr>
+   <td>${d?UI.tm(e.at):tfmt(e.at)}</td><td class="lk">${what(e)}</td><td class="lm lh"><b>${esc(e.t==='done'?e.g||'Good habit':badOf(e.b)?.name||'Urge')}</b></td><td>${e.b?esc(badOf(e.b)?.name||'—'):na}</td><td>${e.g?esc(e.g):na}${e.t==='done'&&doneDet(e)?`<div class="dim sm">${esc(doneDet(e))}</div>`:''}</td>
    <td class="r">${e.int??na}</td><td class="dim">${esc(e.trig)||'—'}${e.body?.length&&window.UBM?`<div class="sm">felt in ${esc(UBM.words(e.body))}</div>`:''}</td>
    <td class="dim" title="${esc(e.note)}">${esc((e.note||'').length>40?e.note.slice(0,39)+'…':e.note||'')}</td>
-   <td class="lp">${esc([tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,e.t==='done'&&doneDet(e)].filter(Boolean).join(' · '))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
-   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`).join('');
+   <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,...(e.t==='done'&&doneDet(e)||'').split(' · ')].map(x=>x&&esc(x)))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
+   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`});
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  <tbody>${body||'<tr><td colspan="8" class="dim">Nothing in this view_</td></tr>'}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  ${L.body||'<tbody><tr><td colspan="8" class="dim">Nothing in this view_</td></tr></tbody>'}</table></div>
+  ${L.foot}</div>`;
 }
 
 // chart columns → their day; a single day toggles the range, like the calendar
@@ -1413,7 +1418,7 @@ const ACT={
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
     UI.undo('Entry deleted',()=>{S.log.splice(Math.min(i,S.log.length),0,t);save();render()})},
-  pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
+  pn:()=>{U.page++;render()}   // Show more: 20 more rows of the log
 };
 function shift(k){const d=new Date(U.month.y,U.month.m+k,1);U.month={y:d.getFullYear(),m:d.getMonth()};render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset.v)});
