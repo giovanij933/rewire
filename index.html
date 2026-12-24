@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-I+hBPJ4RBy+vTdVKt+OXHFg+TjllO0bVbMaohyKJmlw='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-dXPF4O5wetP4PZbXOdsmQEz+huaDxbgnRUmDUU9gDPI='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -429,7 +429,7 @@ function doneForm(g,e){
    ${own?rpick('feel','How do you feel after? (optional)',d.feel):''}
    ${own&&S.bad.length?`<span class="k">Instead of (optional)</span><div class="chips" data-c="b">${S.bad.map(b=>`<button type="button" data-cv="${b.id}"${d.b===b.id?' class="on"':''}>${esc(b.name)}</button>`).join('')}</div>`:''}
    ${L?.app==='LEARN'?'':`<label>Note<textarea name="note" rows="2" placeholder="Optional">${esc(d.note||'')}</textarea></label>`}
-   <div class="fa2"><span id="pv"></span>${L?`<button type="button" id="lo">Open ${AN(L.app)}</button>`:''}<button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
+   ${e?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(e.id)}">Delete</button>`:''}<div class="fa2"><span id="pv"></span>${L?`<button type="button" id="lo">Open ${AN(L.app)}</button>`:''}<button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#df'),el=f.elements,num=n=>el[n]&&el[n].value!==''?+el[n].value:null;
   $('#lo')&&($('#lo').onclick=()=>{dlg.close();openApp(L.app,{MIND:'go',LEARN:'startnext',TRAINING:'go'}[L.app])});
   f.onsubmit=ev=>{
@@ -786,11 +786,11 @@ function table(T){
    <td class="r">${e.int??na}</td><td class="dim">${esc(e.trig)||'—'}${e.body?.length&&window.UBM?`<div class="sm">felt in ${esc(UBM.words(e.body))}</div>`:''}</td>
    <td class="dim" title="${esc(e.note)}">${esc((e.note||'').length>40?e.note.slice(0,39)+'…':e.note||'')}</td>
    <td class="lp">${esc([tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,e.t==='done'&&doneDet(e)].filter(Boolean).join(' · '))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
-   <td class="r la">${e.ro?`<a class="btn sm" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}">Open</a>`:`<button data-a="edit" data-v="${e.id}">Edit</button> <button data-a="del" data-v="${e.id}" aria-label="Delete entry">X</button>`}</td></tr>`).join('');
+   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
   <tbody>${body||'<tr><td colspan="8" class="dim">Nothing in this view_</td></tr>'}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
 }
 
 // chart columns → their day; a single day toggles the range, like the calendar
@@ -1122,7 +1122,7 @@ function outcomeForm(){
    ${R.int==null?rpick('int','How strong was it? (1–10)'):''}
    ${R.trig&&!R.tg?'':`<span class="k">What set it off?</span>${cpick('trig',TRIG,R.trig,x=>R.tg&&x===R.trig?'pre-filled':'')}`}
    <label>Note<textarea name="note" rows="3" placeholder="${R.slipped?'Where, when, what would help next time.':'What helped.'}"></textarea></label>
-   <div class="fa2"><button type="button" class="ghost" id="ox">Discard</button>${R.slipped?'':'<button type="button" id="os">Actually slipped</button><button type="button" id="oo" hidden>SAVE &amp; OPEN</button>'}<button class="pri">Save</button></div></form>`;
+   <div class="fa2"><button type="button" class="ghost" id="ox">Discard</button>${R.slipped?'':'<button type="button" id="os">Actually slipped</button><button type="button" id="oo" hidden>Save &amp; open</button>'}<button class="pri">Save</button></div></form>`;
   const f=$('#of');ubPick($('#ub'));
   $('#ox').onclick=async()=>{if(await UI.confirm({title:'Discard this urge?',body:'It ends without being logged.',ok:'Discard',cancel:'Keep it',danger:true})){clearRun();dlg.close()}};
   $('#os')&&($('#os').onclick=()=>{R.slipped=true;keepRun();draw()});
@@ -1159,7 +1159,7 @@ function entryForm(t){
    <label data-t="rs">Trigger<select name="trig"><option value="">—</option>${[...new Set([...TRIG,d.trig].filter(Boolean))].map(x=>`<option${x===d.trig?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
   </div>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
-  <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
+  ${t?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(t.id)}">Delete entry</button>`:''}<div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#ef'),e=f.elements;
   const sync=()=>f.querySelectorAll('[data-t]').forEach(l=>l.hidden=!l.dataset.t.includes(e.t.value.charAt(0)));
   f.addEventListener('input',sync);sync();
@@ -1410,6 +1410,7 @@ const ACT={
   xall:()=>{U.x={};if(/^\d{4}-/.test(U.range))U.range='all';U.page=0;render()},
   edit:v=>{const e=S.log.find(t=>t.id===v);if(e?.t==='done')return doneForm({name:e.g,target:1},e);entryForm(e)},
   // a delete happens at once and can be taken back from the toast (the entry goes back where it was)
+  fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
     UI.undo('Entry deleted',()=>{S.log.splice(Math.min(i,S.log.length),0,t);save();render()})},
   pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
