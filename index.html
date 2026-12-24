@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-STuRsQocDKsu0NoY40Vvw9YuqVKfIe+0ojJ2qFnYLeQ='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-UF0htX7jSzntLFtcXrfLYHwXvhVg9rDY859nYL82hus='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -799,8 +799,9 @@ function table(T){
 }
 
 // chart columns → their day; a single day toggles the range, like the calendar
-const dayAt=(dk,vals,fmt)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
-  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0],a)} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
+// a column that stands for several days (a long range) says what it draws for them (span), as its caption does
+const dayAt=(dk,vals,fmt,span)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
+  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0],a)} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}${span?`: ${span(i0,i1)}`:''}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
 // the active filters, as chips under the bar: click one to drop it
 function xfBar(){
   const x=U.x,c=[x.ev&&['ev',{resist:'Urges beaten',slip:'Slips'}[x.ev]],x.dres&&['dres',{clean:'Clean days',slip:'Slip days'}[x.dres]],x.g&&['g',esc(x.g)],
@@ -829,7 +830,8 @@ function render(){
   // the first four good habits, in the order you keep them (plus the chosen one), so rows don't jump as filters change
   const gc=S.good.map(g=>[g.name,Tg.filter(e=>isDone(e)&&e.g===g.name).length]),gs=gc.slice(0,4);
   if(U.x.g&&!gs.some(([k])=>k===U.x.g))gs.push(gc.find(([k])=>k===U.x.g));
-  const bn=[0,1,2].map(i=>Tb.filter(e=>band(e.int)===i).length),dki=dk.filter(k=>s.D[k].n),tday=k=>`${s.D[k].r} beaten · ${s.D[k].s} slip${s.D[k].s===1?'':'s'}`;
+  const bn=[0,1,2].map(i=>Tb.filter(e=>band(e.int)===i).length),dki=dk.filter(k=>s.D[k].n),tday=k=>`${s.D[k].r} beaten · ${s.D[k].s} slip${s.D[k].s===1?'':'s'}`,
+    tavg=K=>{const m=f=>K.reduce((a,k)=>a+f(s.D[k]),0)/(K.length||1),r=m(d=>d.r),sl=m(d=>d.s);return `avg ${n1(r)} beaten · ${n1(sl)} slip${n1(sl)==='1'?'':'s'}`};   // a column's days, averaged as its bar is
   const hrAt=i=>({a:`data-a="xf" data-v="hour:${i}"`,title:`${hr(i)}: ${sh.hours[i]} urge${sh.hours[i]===1?'':'s'} — click to show only this`,off:U.x.hour!=null&&U.x.hour!==i});
   xfBar();
 
@@ -861,14 +863,14 @@ function render(){
 <section class="g g21">
  <div class="card"><div class="rowh"><div><p class="h">Urges per day</p><div class="big">${s.urges}</div></div>
   <div class="eqs">${kv('Beaten',`<span class="pos">${s.r}</span>`)}${kv('Slipped',`<span class="neg">${s.s}</span>`)}${kv('Good habits',s.done)}${kv('Days',dk.length)}</div></div>
-  ${stack(dk.map(k=>[[s.D[k].r,'fp'],[s.D[k].s,'fn']]),dayAt(dk,dk,(_,k)=>tday(k)))}</div>
+  ${stack(dk.map(k=>[[s.D[k].r,'fp'],[s.D[k].s,'fn']]),dayAt(dk,dk,(_,k)=>tday(k),(i0,i1)=>tavg(dk.slice(i0,i1))))}</div>
  <div class="card"><p class="h">Urges by hour</p><div class="k">Busiest hour of day</div><div class="big amb">${hr(danger)}</div>${stack0(sh.hours.map(v=>[[v,'fa']]),hrAt)}<div class="hl"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Wins</p><div class="k">Urges beaten + good habits, cumulative</div><div class="big pos">${s.r+s.done}</div>
-  ${(()=>{const v=dk.reduce((a,k)=>(a.push((a.at(-1)||0)+s.D[k].r+s.D[k].g),a),[]);return line(v,'cg',dayAt(dk,v,(n,k)=>`${n} wins so far (${s.D[k].r} beaten · ${s.D[k].g} good)`))})()}</div>
+  ${(()=>{const v=dk.reduce((a,k)=>(a.push((a.at(-1)||0)+s.D[k].r+s.D[k].g),a),[]);return line(v,'cg',dayAt(dk,v,(n,k)=>`${n} wins so far (${s.D[k].r} beaten · ${s.D[k].g} good)`,(i0,i1)=>`${v[i1-1]} wins so far`))})()}</div>
  <div class="card"><p class="h">Urge strength</p><div class="k">Average per day · lower is better</div><div class="big">${s.int==null?'—':s.int.toFixed(1)}</div>
-  ${(()=>{const v=dki.map(k=>r2(s.D[k].i/s.D[k].n));return line(v,'ca',dayAt(dki,v,(n,k)=>`avg ${n.toFixed(1)} over ${s.D[k].n} urge${s.D[k].n===1?'':'s'}`))})()}
+  ${(()=>{const v=dki.map(k=>r2(s.D[k].i/s.D[k].n));return line(v,'ca',dayAt(dki,v,(n,k)=>`avg ${n.toFixed(1)} over ${s.D[k].n} urge${s.D[k].n===1?'':'s'}`,(i0,i1)=>{const K=dki.slice(i0,i1),N=K.reduce((a,k)=>a+s.D[k].n,0),I=K.reduce((a,k)=>a+s.D[k].i,0);return `avg ${(I/(N||1)).toFixed(1)} over ${N} urge${N===1?'':'s'}`}))})()}
   ${['bgp','bga','bgn'].map((c,i)=>lg(c,BAND[i],bn[i],pct(bn[i],Tb.length),'band:'+i)).join('')}</div>
 ${window.UBM?whereCard(view(true,'body')):''}
 </section>
