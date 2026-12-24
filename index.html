@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-UF0htX7jSzntLFtcXrfLYHwXvhVg9rDY859nYL82hus='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-kBPvnxbstfSUyntWZXzRBoJCmoIfaguirGJXXFmd+jo='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -790,7 +790,7 @@ function table(T){
    <td class="r">${e.int??na}</td><td class="dim">${esc(e.trig)||'—'}${e.body?.length&&window.UBM?`<div class="sm">felt in ${esc(UBM.words(e.body))}</div>`:''}</td>
    <td class="dim" title="${esc(e.note)}">${esc((e.note||'').length>40?e.note.slice(0,39)+'…':e.note||'')}</td>
    <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,...(e.t==='done'&&doneDet(e)||'').split(' · ')].map(x=>x&&esc(x)))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
-   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`});
+   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button type="button" class="ui-lgdel" data-a="del" data-v="${e.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`});
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
@@ -830,8 +830,8 @@ function render(){
   // the first four good habits, in the order you keep them (plus the chosen one), so rows don't jump as filters change
   const gc=S.good.map(g=>[g.name,Tg.filter(e=>isDone(e)&&e.g===g.name).length]),gs=gc.slice(0,4);
   if(U.x.g&&!gs.some(([k])=>k===U.x.g))gs.push(gc.find(([k])=>k===U.x.g));
-  const bn=[0,1,2].map(i=>Tb.filter(e=>band(e.int)===i).length),dki=dk.filter(k=>s.D[k].n),tday=k=>`${s.D[k].r} beaten · ${s.D[k].s} slip${s.D[k].s===1?'':'s'}`,
-    tavg=K=>{const m=f=>K.reduce((a,k)=>a+f(s.D[k]),0)/(K.length||1),r=m(d=>d.r),sl=m(d=>d.s);return `avg ${n1(r)} beaten · ${n1(sl)} slip${n1(sl)==='1'?'':'s'}`};   // a column's days, averaged as its bar is
+  const bn=[0,1,2].map(i=>Tb.filter(e=>band(e.int)===i).length),dki=dk.filter(k=>s.D[k].n),tday=k=>`${s.D[k].r} beaten, ${s.D[k].s} slip${s.D[k].s===1?'':'s'}`,
+    tavg=K=>{const m=f=>K.reduce((a,k)=>a+f(s.D[k]),0)/(K.length||1),r=m(d=>d.r),sl=m(d=>d.s);return `avg ${n1(r)} beaten, ${n1(sl)} slip${n1(sl)==='1'?'':'s'}`};   // a column's days, averaged as its bar is
   const hrAt=i=>({a:`data-a="xf" data-v="hour:${i}"`,title:`${hr(i)}: ${sh.hours[i]} urge${sh.hours[i]===1?'':'s'} — click to show only this`,off:U.x.hour!=null&&U.x.hour!==i});
   xfBar();
 
@@ -868,7 +868,7 @@ function render(){
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Wins</p><div class="k">Urges beaten + good habits, cumulative</div><div class="big pos">${s.r+s.done}</div>
-  ${(()=>{const v=dk.reduce((a,k)=>(a.push((a.at(-1)||0)+s.D[k].r+s.D[k].g),a),[]);return line(v,'cg',dayAt(dk,v,(n,k)=>`${n} wins so far (${s.D[k].r} beaten · ${s.D[k].g} good)`,(i0,i1)=>`${v[i1-1]} wins so far`))})()}</div>
+  ${(()=>{const v=dk.reduce((a,k)=>(a.push((a.at(-1)||0)+s.D[k].r+s.D[k].g),a),[]);return line(v,'cg',dayAt(dk,v,(n,k)=>`${n} wins so far · ${s.D[k].r} beaten, ${s.D[k].g} good`,(i0,i1)=>`${v[i1-1]} wins so far`))})()}</div>
  <div class="card"><p class="h">Urge strength</p><div class="k">Average per day · lower is better</div><div class="big">${s.int==null?'—':s.int.toFixed(1)}</div>
   ${(()=>{const v=dki.map(k=>r2(s.D[k].i/s.D[k].n));return line(v,'ca',dayAt(dki,v,(n,k)=>`avg ${n.toFixed(1)} over ${s.D[k].n} urge${s.D[k].n===1?'':'s'}`,(i0,i1)=>{const K=dki.slice(i0,i1),N=K.reduce((a,k)=>a+s.D[k].n,0),I=K.reduce((a,k)=>a+s.D[k].i,0);return `avg ${(I/(N||1)).toFixed(1)} over ${N} urge${N===1?'':'s'}`}))})()}
   ${['bgp','bga','bgn'].map((c,i)=>lg(c,BAND[i],bn[i],pct(bn[i],Tb.length),'band:'+i)).join('')}</div>
