@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-6uNsyHQjO2bPmHtlHvRM66abLRaaPrWfyVF2rkaJ4rU='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-aXL9ZxkIPUdjvmYHPTmMpEHoDyel+zWiJts4h3lTME8='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1546,7 +1546,9 @@ function heroToday(){
     log:L.map(e=>({at:e.at,tag:e.t==='slip'?'Slip':e.t==='resist'?'Urge beaten':'Good habit',text:e.t==='done'?`${e.g}${e.src?' · via '+AN(e.src):''}`:`${badOf(e.b)?.name||''}${e.g?' → '+e.g:''}`,tone:e.t==='slip'?'neg':'pos'}))});
 }
 // a redraw replaces the button that had focus (the + Done or Edit a closed form hands focus back to): focus its twin
-{const r0=render;render=function(...a){const f=document.activeElement,k=f?.dataset?.a&&f.closest('#app,#top')?`[data-a="${f.dataset.a}"]${f.dataset.v!=null?`[data-v="${CSS.escape(f.dataset.v)}"]`:':not([data-v])'}`:'',i=k?[...document.querySelectorAll(k)].indexOf(f):-1;
+// a draw in the same run of code as a dialog's close() (a form's Save) is made right after the next frame, the
+// frame that shows the form leaving (UI.held, ARCHITECTURE.md 2b)
+{const r0=render;render=function(...a){if(UI.held?.(()=>render.apply(this,a),r0))return;const f=document.activeElement,k=f?.dataset?.a&&f.closest('#app,#top')?`[data-a="${f.dataset.a}"]${f.dataset.v!=null?`[data-v="${CSS.escape(f.dataset.v)}"]`:':not([data-v])'}`:'',i=k?[...document.querySelectorAll(k)].indexOf(f):-1;
   r0.apply(this,a);if(k&&!f.isConnected)document.querySelectorAll(k)[i]?.focus({preventScroll:true});UI.animate($('#app'));UI.animate($('#top'),{onDone:l=>toast(`${l.join(' + ')} ✓`)})};UI.animate($('#top'));UI.animate($('#app'))}
 // back in the app (an iPhone home-screen app resumes where it was, maybe the next day): today, the clean time and the
 // danger hour are drawn again for now
