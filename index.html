@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-kBPvnxbstfSUyntWZXzRBoJCmoIfaguirGJXXFmd+jo='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-6uNsyHQjO2bPmHtlHvRM66abLRaaPrWfyVF2rkaJ4rU='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -408,21 +408,22 @@ const doneDet=e=>e.det!=null?e.det:detail([e.amt!=null?`${e.amt} ${e.unit||''}`.
 /* ---------- good habit done: the details its app keeps ----------
    MIND gets minutes and mood before/after, TRAINING minutes, distance and effort (or sets x reps), LEARN minutes.
    A habit that lives only in REWIRE keeps an amount, how you felt after, what it replaced and a note. */
-function doneForm(g,e){
+function doneForm(g,e,from){
   const L=LINKS[g.link];
   if(L&&!L.q)return openApp(L.app,L.act);
   const own=!L,reps=L?.q==='reps',cardio=g.link==='cardio';
   const du=peek('isx.training.v1')?.du||(/-US$/.test(navigator.language||'')?'mi':'km');
   const um=/(\d+)\s*([a-z][a-z-]*)/i.exec(g.name);   // "Read 5 pages" -> 5 pages
-  const d=e||{at:Date.now(),amt:own?(um?+um[1]:null):amountIn(g.name,L.q),unit:own?(um?um[2]:'min'):null,note:'',b:null,feel:null};
+  // "Log again" (from): how much, and what it stood in for, now; how it felt is this one's
+  const d=e||(from?{at:Date.now(),amt:from.amt??null,unit:from.unit??null,note:'',b:from.b??null,feel:null}:{at:Date.now(),amt:own?(um?+um[1]:null):amountIn(g.name,L.q),unit:own?(um?um[2]:'min'):null,note:'',b:null,feel:null});
   dlg.innerHTML=`<form id="df"><h3>${esc(g.name)}${L?` · ${AN(L.app)}`:''}</h3>
    <p class="dim" style="margin-bottom:12px">${L?`Saved in ${AN(L.app)} with these details, so it shows there and ticks off here.`:'Saved in REWIRE.'}</p>
    <div class="fgrid">
     <label>When<input name="when" type="datetime-local" required value="${dtl(d.at)}"></label>
-    ${reps?`<label>Sets<input name="sets" type="number" min="1" step="1" value="1"></label><label>Reps per set<input name="amt" type="number" min="1" step="1" required value="${d.amt??''}"></label>`
-     :own?`<label>How much (optional)<span class="pair"><input name="amt" type="number" min="0" step="any" value="${d.amt??''}" placeholder="—"><input name="unit" value="${esc(d.unit||'min')}" aria-label="Unit"></span></label>`
-     :`<label>Minutes<input name="amt" type="number" min="1" step="1" required value="${d.amt??''}"></label>`}
-    ${cardio?`<label>Distance (${du}, optional)<input name="dist" type="number" min="0" step="any" placeholder="—"></label>`:''}
+    ${reps?`<label>Sets<input name="sets" type="number" inputmode="numeric" min="1" step="1" value="1"></label><label>Reps per set<input name="amt" type="number" inputmode="numeric" min="1" step="1" required value="${d.amt??''}"></label>`
+     :own?`<label>How much (optional)<span class="pair"><input name="amt" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" value="${d.amt??''}" placeholder="—"><input name="unit" value="${esc(d.unit||'min')}" aria-label="Unit"></span></label>`
+     :`<label>Minutes<input name="amt" type="number" inputmode="numeric" min="1" step="1" required value="${d.amt??''}"></label>`}
+    ${cardio?`<label>Distance (${du}, optional)<input name="dist" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" placeholder="—"></label>`:''}
    </div>
    ${L?.app==='MIND'?rpick('pre','Mood before (1–10)',null)+rpick('post','Mood after',null):''}
    ${L?.app==='TRAINING'?rpick('rpe','Effort (RPE 1–10, optional)',null):''}
@@ -790,7 +791,7 @@ function table(T){
    <td class="r">${e.int??na}</td><td class="dim">${esc(e.trig)||'—'}${e.body?.length&&window.UBM?`<div class="sm">felt in ${esc(UBM.words(e.body))}</div>`:''}</td>
    <td class="dim" title="${esc(e.note)}">${esc((e.note||'').length>40?e.note.slice(0,39)+'…':e.note||'')}</td>
    <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),e.int!=null&&'urge '+e.int+'/10',e.trig,e.body?.length&&window.UBM&&'felt in '+UBM.words(e.body),e.t!=='done'&&e.g&&'swap: '+e.g,...(e.t==='done'&&doneDet(e)||'').split(' · ')].map(x=>x&&esc(x)))}${e.note?`<div class="lpn">“${esc(e.note.length>90?e.note.slice(0,89)+'…':e.note)}”</div>`:''}</td>
-   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button type="button" class="ui-lgdel" data-a="del" data-v="${e.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`});
+   <td class="r la">${e.ro?`<a class="ui-open" href="${appUrl(e.src)}" target="_blank" rel="noopener" data-app="${e.src}" aria-label="Open in ${AN(e.src)}"></a>`:`<button type="button" class="ui-lgagain" data-a="again" data-v="${e.id}" hidden>Log again</button><button type="button" class="ui-lgdel" data-a="del" data-v="${e.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit this entry, ${tfmt(e.at)}"></button>`}</td></tr>`});
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
@@ -889,8 +890,8 @@ function habitsForm(pick){
      <div class="fgrid">
       <label>Habit to break<input name="name" required autocomplete="off" placeholder="Name it" value="${esc(b.name)}"></label>
       <label>Clean since<input name="start" type="date" value="${ymd(new Date(b.start))}"></label>
-      <label>Cost per slip (optional)<span class="pair"><input name="cost" type="number" min="0" step="any" placeholder="0" value="${b.cost}"><select name="unit"><option value="$"${b.unit!=='min'?' selected':''}>$</option><option value="min"${b.unit==='min'?' selected':''}>min</option></select></span></label>
-      <label>Streak goal (days)<input name="goal" type="number" min="1" step="1" value="${b.goal||30}"></label>
+      <label>Cost per slip (optional)<span class="pair"><input name="cost" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" placeholder="0" value="${b.cost}"><select name="unit"><option value="$"${b.unit!=='min'?' selected':''}>$</option><option value="min"${b.unit==='min'?' selected':''}>min</option></select></span></label>
+      <label>Streak goal (days)<input name="goal" type="number" inputmode="numeric" min="1" step="1" value="${b.goal||30}"></label>
      </div>
      <label>Why you're quitting<input name="why" autocomplete="off" placeholder="More focus. Sleep better. Be present." value="${esc(b.why)}"></label>
      <span class="k">Replace it with — tap your good habits</span>
@@ -899,7 +900,7 @@ function habitsForm(pick){
     </fieldset>`).join('')}
     <button type="button" id="ab">+ Another habit to break</button>
     <fieldset><legend>Build</legend>
-     ${G.map((g,i)=>`<div class="grow" data-g="${i}"><input name="gn" value="${esc(g.name)}" aria-label="Good habit"><input name="gt" type="number" min="1" step="1" value="${g.target||1}" aria-label="Times per day" title="Times per day"><button type="button" data-gx="${i}" aria-label="Remove">X</button>
+     ${G.map((g,i)=>`<div class="grow" data-g="${i}"><input name="gn" value="${esc(g.name)}" aria-label="Good habit"><input name="gt" type="number" inputmode="numeric" min="1" step="1" value="${g.target||1}" aria-label="Times per day" title="Times per day"><button type="button" data-gx="${i}" aria-label="Remove">X</button>
        <select name="gl" aria-label="Logs in">${[...TARGETS,...(TARGETS.some(t=>t[0]===tval(g))?[]:[[tval(g),`${LINKS[g.link]?.app||''} · ${g.ex||LINKS[g.link]?.name||''}`]])].map(([v,l])=>`<option value="${esc(v)}"${v===tval(g)?' selected':''}>Logs in: ${esc(l)}</option>`).join('')}</select></div>`).join('')||'<p class="dim">No good habits yet_</p>'}
      <span class="k">Linked to your apps — ticks itself off when you log there</span>
      <div class="chips">${Object.entries(LINKS).filter(([k,l])=>!l.hide&&!G.some(g=>g.link===k)).map(([k,l])=>`<button type="button" data-link="${k}">+ ${esc(l.name)} <span class="dim">· ${AN(l.app)}</span></button>`).join('')}</div>
@@ -1153,16 +1154,17 @@ function outcomeForm(){
 }
 
 /* ---------- manual entry ---------- */
-function entryForm(t){
+function entryForm(t,from){
   if(!S.bad.length&&!S.good.length)return habitsForm();
-  const d=t||{t:'done',at:Date.now(),b:S.bad[0]?.id,g:S.good[0]?.name,int:null,trig:'',note:''};
+  // "Log again" (from): the same event, habit and trigger, now; how strong the urge was is this one's to rate
+  const d=t||(from?{t:from.t,at:Date.now(),b:from.b,g:from.g,int:null,trig:from.trig||'',note:''}:{t:'done',at:Date.now(),b:S.bad[0]?.id,g:S.good[0]?.name,int:null,trig:'',note:''});
   dlg.innerHTML=`<form id="ef"><h3>${t?'Edit':'New'} entry</h3>
   <div class="fgrid">
    <label>Event<select name="t"><option value="done"${d.t==='done'?' selected':''}>Good habit done</option><option value="resist"${d.t==='resist'?' selected':''}>Urge beaten</option><option value="slip"${d.t==='slip'?' selected':''}>Slip</option></select></label>
    <label>When<input name="when" type="datetime-local" required value="${dtl(d.at)}"></label>
    <label data-t="rs">Breaking<select name="b">${S.bad.map(b=>`<option value="${b.id}"${b.id===d.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
    <label data-t="dr">Good habit<select name="g"><option value="">—</option>${[...new Set([...S.good.map(g=>g.name),d.g].filter(Boolean))].map(n=>`<option${n===d.g?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
-   <label data-t="rs">Urge (1–10)<input name="int" type="number" min="1" max="10" step="1" value="${d.int??''}"></label>
+   <label data-t="rs">Urge (1–10)<input name="int" type="number" inputmode="numeric" min="1" max="10" step="1" value="${d.int??''}"></label>
    <label data-t="rs">Trigger<select name="trig"><option value="">—</option>${[...new Set([...TRIG,d.trig].filter(Boolean))].map(x=>`<option${x===d.trig?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
   </div>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
@@ -1416,6 +1418,8 @@ const ACT={
   xclr:k=>{if(k==='range')U.range='all';else delete U.x[k];U.page=0;render()},
   xall:()=>{U.x={};if(/^\d{4}-/.test(U.range))U.range='all';U.page=0;render()},
   edit:v=>{const e=S.log.find(t=>t.id===v);if(e?.t==='done')return doneForm({name:e.g,target:1},e);entryForm(e)},
+  // a row swiped right, or its menu (ui.js): a new entry like that one
+  again:v=>{const e=S.log.find(t=>t.id===v);if(!e)return;if(e.t==='done')return doneForm({name:e.g,target:1},null,e);entryForm(null,e)},
   // a delete happens at once and can be taken back from the toast (the entry goes back where it was)
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
