@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-aXL9ZxkIPUdjvmYHPTmMpEHoDyel+zWiJts4h3lTME8='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-gHkrZsAkecu0UPemH3QGYjDD2jK3hUkSmZsaBcrjTLg='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -187,7 +187,11 @@ legend{color:var(--text-primary);font-size:11px;letter-spacing:.06em;padding:0 6
 fieldset>label{margin-bottom:10px}
 .pair{display:flex;gap:6px}.pair input{flex:1;min-width:0}.pair select{width:auto!important}
 .grow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.grow select[name=gl]{flex:1 0 100%;font-size:12px;color:var(--dim)}.grow input[name=gn]{flex:1;min-width:0}.grow input[name=gt]{width:64px}
-#hf>button{width:100%;margin-bottom:12px}
+#hf .hbrk>#ab{width:100%;margin-bottom:12px;min-height:48px;font-size:15px;letter-spacing:0}
+/* a wide screen puts what you're breaking and what you're building side by side: one above the other in the 560 px
+   sheet, Habits ran two screens down on a computer */
+@media (min-width:1024px){#dlg:has(>#hf){width:min(1040px,calc(100vw - 48px))}
+  #hf .hcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}}
 .empty .chips{margin:10px 0 12px}
 /* ---------- session sheet: the start, live and done screens of a session ----------
    Full screen on a phone (a centred sheet on wide screens) with no hard frame and a soft accent wash behind the
@@ -230,7 +234,9 @@ dialog.ss .cue em{font-size:36px;font-weight:300}
 dialog.ss .clock{font-size:48px;font-weight:300;letter-spacing:.02em;margin:0 0 6px;font-variant-numeric:tabular-nums;transition:color .3s}
 dialog.ss .gp{font-size:15px;line-height:1.6;max-width:32ch;margin:0 auto 12px;color:var(--text-primary);transition:opacity .3s}
 dialog.ss p.c{font-size:12px;margin:0 0 8px}
-@media(min-width:700px){dialog.ss{inset:0;margin:auto;width:min(620px,calc(100% - 48px));height:min(900px,calc(100% - 48px));border:1px solid var(--line2)}}
+/* a session is a card on a tablet or a computer, and the whole screen on a phone either way up: a phone on its side
+   (390 px tall) had it in a 342 px card */
+@media(min-width:700px) and (min-height:600px){dialog.ss{inset:0;margin:auto;width:min(620px,calc(100% - 48px));height:min(900px,calc(100% - 48px));border:1px solid var(--line2)}}
 @media(prefers-reduced-motion:reduce){dialog.ss,dialog.ss>*{animation:none!important}}
 /* choices in a session read as a list, like the live workout's exercises: a dot (a box when you can pick several),
    the name, a detail on the right. Short sets of options are one segmented bar. */
@@ -885,7 +891,7 @@ function habitsForm(pick){
   if(pick!=null)B.push({id:uid(),name:pick,why:'',cost:'',unit:'$',goal:30,start:Date.now(),reps:[]});
   if(!B.length)B.push({id:uid(),name:'',why:'',cost:'',unit:'$',goal:30,start:Date.now(),reps:[]});
   const draw=()=>{
-    dlg.innerHTML=`<form id="hf"><h3>Habits</h3>
+    dlg.innerHTML=`<form id="hf"><h3>Habits</h3><div class="hcols"><div class="hbrk">
     ${B.map((b,i)=>`<fieldset data-i="${i}"><legend>Break ${i+1}</legend>
      <div class="fgrid">
       <label>Habit to break<input name="name" required autocomplete="off" placeholder="Name it" value="${esc(b.name)}"></label>
@@ -898,8 +904,8 @@ function habitsForm(pick){
      <div class="chips">${G.length?'':'<span class="dim">Add good habits below first_</span>'}${[...new Set([...b.reps,...G.map(g=>g.name)])].map(r=>`<button type="button" data-rep="${esc(r)}"${b.reps.includes(r)?' class="on"':''}>${esc(r)}</button>`).join('')}</div>
      ${B.length>1?`<button type="button" class="lnk" data-rm="${i}">Remove this habit</button>`:''}
     </fieldset>`).join('')}
-    <button type="button" id="ab">+ Another habit to break</button>
-    <fieldset><legend>Build</legend>
+    <button type="button" id="ab">+ Another habit to break</button></div>
+    <fieldset class="hbld"><legend>Build</legend>
      ${G.map((g,i)=>`<div class="grow" data-g="${i}"><input name="gn" value="${esc(g.name)}" aria-label="Good habit"><input name="gt" type="number" inputmode="numeric" min="1" step="1" value="${g.target||1}" aria-label="Times per day" title="Times per day"><button type="button" data-gx="${i}" aria-label="Remove">X</button>
        <select name="gl" aria-label="Logs in">${[...TARGETS,...(TARGETS.some(t=>t[0]===tval(g))?[]:[[tval(g),`${LINKS[g.link]?.app||''} · ${g.ex||LINKS[g.link]?.name||''}`]])].map(([v,l])=>`<option value="${esc(v)}"${v===tval(g)?' selected':''}>Logs in: ${esc(l)}</option>`).join('')}</select></div>`).join('')||'<p class="dim">No good habits yet_</p>'}
      <span class="k">Linked to your apps — ticks itself off when you log there</span>
@@ -907,7 +913,7 @@ function habitsForm(pick){
      <span class="k">Other good habits</span>
      <div class="chips">${GOOD.filter(n=>!G.some(g=>g.name===n)).map(n=>`<button type="button" data-add="${esc(n)}">+ ${esc(n)}</button>`).join('')}<input id="gnew" placeholder="Your own" aria-label="Your own good habit" style="width:150px"><button type="button" id="gadd">Add</button></div>
      <p class="dim">The number next to each one is how many times a day you aim for.</p>
-    </fieldset>
+    </fieldset></div>
     <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
     const f=$('#hf');
     // keep typed values when the form redraws
