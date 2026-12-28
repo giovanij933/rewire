@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-gHkrZsAkecu0UPemH3QGYjDD2jK3hUkSmZsaBcrjTLg='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-3MMNh5Z30MQLmCPWjNJHiJPrZMGjJroUCF/foce8nDU='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -537,7 +537,15 @@ function clean(s){
     if(o.body!=null)o.body=strs(o.body);if(o.src!=null&&!/^\w{1,32}$/.test(o.src))delete o.src;return o});
   return {bad,good,log,notes:s.notes&&typeof s.notes==='object'&&!Array.isArray(s.notes)?s.notes:{},lv:s.lv||0};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage write failed — take a backup')}planReg()}
+// two entries the same in all but id and note (a lift or an urge logged twice in a minute) stay two: sync takes such
+// twins for one entry made on two devices and keeps one (sync.js, dedupe), so the later moves on a millisecond, to a
+// time where it has no twin. Only entries that share a time are compared
+function apart(L){const by=new Map(),f=r=>JSON.stringify(r,(k,v)=>k==='id'||k==='note'||k==='notes'||k==='comment'||k==='at'?undefined:v);
+  L.forEach(r=>{if(typeof r?.at==='number'){const a=by.get(r.at);a?a.push(r):by.set(r.at,[r])}});
+  [...by.values()].forEach(a=>{if(a.length<2)return;const seen=new Set();
+    for(const r of [...a]){const k=f(r);if(!seen.has(k)){seen.add(k);continue}
+      a.splice(a.indexOf(r),1);do r.at++;while((by.get(r.at)||[]).some(x=>f(x)===k));const b=by.get(r.at);b?b.push(r):by.set(r.at,[r])}})}
+function save(){apart(S.log);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage write failed — take a backup')}planReg()}
 function setMonth(ms){const d=new Date(ms);U.month={y:d.getFullYear(),m:d.getMonth()}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 const badOf=id=>S.bad.find(b=>b.id===id);
@@ -1528,7 +1536,7 @@ function doAct(a){if(!/^\w+$/.test(a||''))return;if(R&&a!=='today'){if(!dlg.open
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
-  else if(e.data.isx==='sample'){sample();e.source?.postMessage({isx:'sampled'},location.origin)}});
+  else if(e.data.isx==='sample'){S.log=[];sample();e.source?.postMessage({isx:'sampled'},location.origin)}});   // in place of what's there, as TODAY says
 {const m=/do=(\w+)/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>doAct(m[1]),0)}}
 /* ---------- today at a glance (shared hero, timeline and motion from ui.js) ---------- */
 function heroToday(){
