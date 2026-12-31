@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-s83DCL54Eokq9iV6GfAQFHAxePiaIlwKadcM04bMW70='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-i46GPdEN5JGrujQcpYASZekrZdbNyGSMXUtd7xVXJR4='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -156,7 +156,7 @@ textarea{resize:vertical}
 label.ck{flex-direction:row;align-items:center;gap:8px;margin:2px 0 8px;text-transform:none;letter-spacing:0;font-size:12px;color:var(--tx)}
 label.ck input{width:auto}
 [hidden]{display:none!important}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast{position:fixed;inset:auto auto 24px 50%;margin:0;overflow:visible;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 
 @media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3{grid-template-columns:1fr}}
@@ -286,6 +286,8 @@ dialog.rvd{width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
    its heading; on phones a note gets its own line under the summary */
 @media (min-width:641px){table.ui-lg td.lh{display:none}}
 table.ui-lg .lpn{margin-top:2px;color:var(--text-secondary);font-style:italic;white-space:normal}
+/* no habit to break yet: the card's Start is the one main button. The header's Urge would only have opened the habits */
+html.ui-first body header.top .acts>[data-a=urge]{display:none}
 </style>
 </head>
 <body>
@@ -310,7 +312,7 @@ table.ui-lg .lpn{margin-top:2px;color:var(--text-secondary);font-style:italic;wh
 <div id="xf" class="xf" hidden></div>
 <main id="app"></main>
 <dialog id="dlg"></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 
 <script src="db.js"></script>
 <script src="sync.js" data-keys="isx.rewire.v1"></script>
@@ -420,14 +422,16 @@ function doneForm(g,e,from){
   const own=!L,reps=L?.q==='reps',cardio=g.link==='cardio';
   const du=peek('isx.training.v1')?.du||(/-US$/.test(navigator.language||'')?'mi':'km');
   const um=/(\d+)\s*([a-z][a-z-]*)/i.exec(g.name);   // "Read 5 pages" -> 5 pages
+  // else what this habit was last counted in; water starts in glasses (it said minutes, every time)
+  const un=um?um[2]:S.log.filter(x=>x.t==='done'&&x.g===g.name&&x.unit).sort((a,b)=>b.at-a.at)[0]?.unit||(/\b(water|tea)\b/i.test(g.name)?'glasses':'min');
   // "Log again" (from): how much, and what it stood in for, now; how it felt is this one's
-  const d=e||(from?{at:Date.now(),amt:from.amt??null,unit:from.unit??null,note:'',b:from.b??null,feel:null}:{at:Date.now(),amt:own?(um?+um[1]:null):amountIn(g.name,L.q),unit:own?(um?um[2]:'min'):null,note:'',b:null,feel:null});
+  const d=e||(from?{at:Date.now(),amt:from.amt??null,unit:from.unit??null,note:'',b:from.b??null,feel:null}:{at:Date.now(),amt:own?(um?+um[1]:null):amountIn(g.name,L.q),unit:own?un:null,note:'',b:null,feel:null});
   dlg.innerHTML=`<form id="df"><h3>${esc(g.name)}${L?` · ${AN(L.app)}`:''}</h3>
    <p class="dim" style="margin-bottom:12px">${L?`Saved in ${AN(L.app)} with these details, so it shows there and ticks off here.`:'Saved in REWIRE.'}</p>
    <div class="fgrid">
     <label>When<input name="when" type="datetime-local" required value="${dtl(d.at)}"></label>
     ${reps?`<label>Sets<input name="sets" type="number" inputmode="numeric" min="1" step="1" value="1"></label><label>Reps per set<input name="amt" type="number" inputmode="numeric" min="1" step="1" required value="${d.amt??''}"></label>`
-     :own?`<label>How much (optional)<span class="pair"><input name="amt" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" value="${d.amt??''}" placeholder="—"><input name="unit" value="${esc(d.unit||'min')}" aria-label="Unit"></span></label>`
+     :own?`<label>How much (optional)<span class="pair"><input name="amt" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" value="${d.amt??''}" placeholder="—"><input name="unit" value="${esc(d.unit||un)}" aria-label="Unit"></span></label>`
      :`<label>Minutes<input name="amt" type="number" inputmode="numeric" min="1" step="1" required value="${d.amt??''}"></label>`}
     ${cardio?`<label>Distance (${du}, optional)<input name="dist" type="text" inputmode="decimal" autocomplete="off" min="0" step="any" placeholder="—"></label>`:''}
    </div>
@@ -447,7 +451,7 @@ function doneForm(g,e,from){
       logTo(g,{amt,sets:num('sets'),dist:num('dist'),rpe:rval('rpe'),pre:rval('pre'),post:rval('post'),note},at);
       dlg.close();render();toast(`${g.name} ✓ · saved in ${AN(L.app)}`);return;
     }
-    const v={at,t:'done',g:g.name,amt,unit:amt!=null?(el.unit.value.trim()||'min'):null,feel:rval('feel'),b:cval('b'),note};
+    const v={at,t:'done',g:g.name,amt,unit:amt!=null?(el.unit.value.trim()||un):null,feel:rval('feel'),b:cval('b'),note};
     if(e)Object.assign(S.log.find(x=>x.id===e.id),v);else S.log.push({id:uid(),...v});
     save();dlg.close();render();toast(`${g.name} ✓`);
   };
@@ -547,7 +551,9 @@ function apart(L){const by=new Map(),f=r=>JSON.stringify(r,(k,v)=>k==='id'||k===
       a.splice(a.indexOf(r),1);do r.at++;while((by.get(r.at)||[]).some(x=>f(x)===k));const b=by.get(r.at);b?b.push(r):by.set(r.at,[r])}})}
 function save(){apart(S.log);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage write failed — take a backup')}planReg()}
 function setMonth(ms){const d=new Date(ms);U.month={y:d.getFullYear(),m:d.getMonth()}}
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+// above an open sheet too: a dialog's page behind it is under it and out of reach of a screen reader, so the toast goes in
+const TOAST=$('#toast');let tt;
+function toast(m){const t=TOAST;if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();(dlg.open?dlg:document.body).append(t);t.showPopover()}t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 const badOf=id=>S.bad.find(b=>b.id===id);
 const isDone=e=>e.t==='done'||(e.t==='resist'&&e.g&&!e.lk);
 
@@ -698,7 +704,7 @@ const cap=(k,what='days')=>k>1?`<div class="cap">Each bar averages ${k} ${what}<
 const hit=m=>m?`${m.a?` class="hit pick" ${m.a}`:' class="hit"'}><title>${esc(m.title)}</title></path>`:' class="hit"/>';
 function line(vals,c,at){
   const B=bucket(vals,120);vals=B.v;
-  const w=600,h=160,p=6,n=vals.length;if(n<2)return ND;
+  const w=600,h=160,p=6,n=vals.length;if(n<2)return n?'<div class="nd">One day so far</div>':ND;
   const lo=Math.min(0,...vals),hi=Math.max(1,...vals),rg=hi-lo||1;
   const x=i=>(p+i*(w-2*p)/(n-1)).toFixed(1),y=v=>(p+(hi-v)*(h-2*p)/rg).toFixed(1);
   const pts=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
@@ -733,17 +739,19 @@ const kv=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
 function calendar(){
   const D={};view(false).forEach(e=>{const d=D[e.day]??={r:0,s:0,g:0};if(e.t==='resist')d.r++;if(e.t==='slip')d.s++;if(isDone(e))d.g++});
   const {y,m}=U.month,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+dim)/7),today=ymd(new Date());
+  // a day with nothing logged is clean too, from the date it's clean since (or the first entry) to today
+  const B=U.h==='all'?S.bad:S.bad.filter(b=>b.id===U.h),since=B.length?ymd(new Date(Math.min(...B.map(b=>b.start),...S.log.filter(e=>e.t!=='done').map(e=>e.at)))):'9';
   let h='',cl=0,sl=0,mr=0,mg=0;
   for(let r=0;r<rows;r++){
-    let wr=0,ws=0,wg=0;
+    let wr=0,ws=0,wg=0,wc=0;
     for(let c=0;c<7;c++){
       const d=r*7+c-lead+1;
       if(d<1||d>dim){h+='<div class="cd off"></div>';continue}
       const k=`${y}-${pad(m+1)}-${pad(d)}`,x=D[k];
-      if(x){wr+=x.r;ws+=x.s;wg+=x.g;mr+=x.r;mg+=x.g;if(x.s)sl++;else cl++}
-      h+=`<button class="cd${c<5?'':' we'}${x?x.s?' n':' p':''}${k===U.range?' sel':''}${k===today?' now':''}" data-a="day" data-v="${k}"><span>${d}${S.notes[k]?' <i class="amb">*</i>':''}</span>${x?`<b class="${x.s?'neg':'pos'}">${x.s?x.s+' slip'+(x.s>1?'s':''):'clean'}</b><em>${x.r} beat · ${x.g} good</em>`:''}</button>`;
+      if(x){wr+=x.r;ws+=x.s;wg+=x.g;mr+=x.r;mg+=x.g;if(x.s)sl++}const ok=k>=since&&k<=today?!x?.s:x&&!x.s;if(ok){cl++;wc++}
+      h+=`<button class="cd${c<5?'':' we'}${x?.s?' n':ok?' p':''}${k===U.range?' sel':''}${k===today?' now':''}" data-a="day" data-v="${k}"><span>${d}${S.notes[k]?' <i class="amb">*</i>':''}</span>${x||ok?`<b class="${x?.s?'neg':'pos'}">${x?.s?x.s+' slip'+(x.s>1?'s':''):'clean'}</b>${x?`<em>${x.r} beat · ${x.g} good</em>`:''}`:''}</button>`;
     }
-    h+=`<div class="cd wk">${wr+ws+wg?`<b class="${ws?'neg':'pos'}">${ws?ws+' slip'+(ws>1?'s':''):'clean'}</b><em>${wr} beat</em>`:'<em>—</em>'}</div>`;
+    h+=`<div class="cd wk">${wr+ws+wg+wc?`<b class="${ws?'neg':'pos'}">${ws?ws+' slip'+(ws>1?'s':''):'clean'}</b><em>${wr} beat</em>`:'<em>—</em>'}</div>`;
   }
   return `<div class="card">
   <div class="rowh"><div><p class="h">Calendar</p><div class="k">Clean days this month</div><div class="big pos">${cl}</div></div>
@@ -769,8 +777,8 @@ function today(){
   // under Up next's danger-hour row (UI.upNext, the same card in every app): the habits, to log as you go. The ones
   // done today fold into a line at the end, so the list is what's left (the log and TODAY have the times)
   const done=fin.length?`<p class="nxd"><span class="pos">✓</span> Done today: ${fin.map(g=>`<b>${esc(g.name)}</b>`).join(' · ')}</p>`:'';
-  return `<div class="nxh"><div class="sec first">Breaking</div>${bad||'<p class="dim">No habit to break yet_</p>'}
-   <div class="sec">Building</div>${S.good.length?good+(left.length?'':`<p class="dim">All ${S.good.length} good habits done today.</p>`)+done:'<p class="dim">No good habits yet_</p>'}
+  return `<div class="nxh"><div class="sec first">Breaking</div>${bad||'<p class="dim">No habit to break yet</p>'}
+   <div class="sec">Building</div>${S.good.length?good+(left.length?'':`<p class="dim">All ${S.good.length} good habits done today.</p>`)+done:'<p class="dim">No good habits yet</p>'}
    <div class="calf"><span class="dim">${new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</span><button data-a="habits">Edit habits</button></div></div>`;
 }
 
@@ -809,7 +817,7 @@ function table(T){
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th>${F.th(5)}</th><th>${F.th(6)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  ${L.body||'<tbody><tr><td colspan="8" class="dim">Nothing in this view_</td></tr></tbody>'}</table></div>
+  ${L.body||'<tbody><tr><td colspan="8" class="dim">Nothing in this view</td></tr></tbody>'}</table></div>
   ${L.foot}</div>`;
 }
 
@@ -909,13 +917,13 @@ function habitsForm(pick){
      </div>
      <label>Why you're quitting<input name="why" autocomplete="off" placeholder="More focus. Sleep better. Be present." value="${esc(b.why)}"></label>
      <span class="k">Replace it with — tap your good habits</span>
-     <div class="chips">${G.length?'':'<span class="dim">Add good habits below first_</span>'}${[...new Set([...b.reps,...G.map(g=>g.name)])].map(r=>`<button type="button" data-rep="${esc(r)}"${b.reps.includes(r)?' class="on"':''}>${esc(r)}</button>`).join('')}</div>
+     <div class="chips">${G.length?'':'<span class="dim">Add good habits below first</span>'}${[...new Set([...b.reps,...G.map(g=>g.name)])].map(r=>`<button type="button" data-rep="${esc(r)}"${b.reps.includes(r)?' class="on"':''}>${esc(r)}</button>`).join('')}</div>
      ${B.length>1?`<button type="button" class="lnk" data-rm="${i}">Remove this habit</button>`:''}
     </fieldset>`).join('')}
     <button type="button" id="ab">+ Another habit to break</button></div>
     <fieldset class="hbld"><legend>Build</legend>
      ${G.map((g,i)=>`<div class="grow" data-g="${i}"><input name="gn" value="${esc(g.name)}" aria-label="Good habit"><input name="gt" type="number" inputmode="numeric" min="1" step="1" value="${g.target||1}" aria-label="Times per day" title="Times per day"><button type="button" data-gx="${i}" aria-label="Remove">X</button>
-       <select name="gl" aria-label="Logs in">${[...TARGETS,...(TARGETS.some(t=>t[0]===tval(g))?[]:[[tval(g),`${LINKS[g.link]?.app||''} · ${g.ex||LINKS[g.link]?.name||''}`]])].map(([v,l])=>`<option value="${esc(v)}"${v===tval(g)?' selected':''}>Logs in: ${esc(l)}</option>`).join('')}</select></div>`).join('')||'<p class="dim">No good habits yet_</p>'}
+       <select name="gl" aria-label="Logs in">${[...TARGETS,...(TARGETS.some(t=>t[0]===tval(g))?[]:[[tval(g),`${LINKS[g.link]?.app||''} · ${g.ex||LINKS[g.link]?.name||''}`]])].map(([v,l])=>`<option value="${esc(v)}"${v===tval(g)?' selected':''}>Logs in: ${esc(l)}</option>`).join('')}</select></div>`).join('')||'<p class="dim">No good habits yet</p>'}
      <span class="k">Linked to your apps — ticks itself off when you log there</span>
      <div class="chips">${Object.entries(LINKS).filter(([k,l])=>!l.hide&&!G.some(g=>g.link===k)).map(([k,l])=>`<button type="button" data-link="${k}">+ ${esc(l.name)} <span class="dim">· ${AN(l.app)}</span></button>`).join('')}</div>
      <span class="k">Other good habits</span>
@@ -943,10 +951,10 @@ function habitsForm(pick){
       else if(t.dataset.link!=null){const k=t.dataset.link;let n=LINKS[k].name;if(G.some(g=>g.name===n))n+=` (${AN(LINKS[k].app)})`;G.push({name:n,target:1,link:k})}
       else if(t.id==='gadd')add($('#gnew').value);
       else if(t.id==='ab')B.push({id:uid(),name:'',why:'',cost:'',unit:'$',goal:30,start:Date.now(),reps:[]});
-      const y=dlg.scrollTop;draw();dlg.scrollTop=y;
+      const y=dlg.scrollTop;draw();dlg.scrollTop=y;dlg.__dirty=true;   // a chip is a change too: a swipe down asks first
     };
     f.onsubmit=ev=>{
-      ev.preventDefault();sync();
+      ev.preventDefault();sync();add($('#gnew').value);   // typed under Your own and saved without Add: it's meant too
       const bad=B.filter(b=>b.name),good=G.filter(g=>g.name);
       if(!bad.length){$('#pv').innerHTML='<b class="neg">Name the habit to break</b>';return}
       bad.forEach(b=>{b.cost=b.cost===''?'':Math.max(0,+b.cost);b.reps=[...new Set(b.reps)].filter(r=>good.some(g=>g.name===r))});
@@ -981,8 +989,9 @@ dlg.addEventListener('click',e=>{
 // Esc (or a swipe down) never drops an urge: a surf under way goes down to the bar at the bottom (UI.runBar), where a
 // tap brings it back; one that's over and waiting to be saved stays. The surf's clock carries on underneath, and when
 // it runs out the sheet comes back to log how it went
-dlg.addEventListener('cancel',e=>{if(!R)return;e.preventDefault();if(!R.end&&window.UI?.runBar)putAway()});
-function putAway(){dlg.close();UI.runBar({label:`Surf · ${badOf(R.b)?.name||'urge'}`,text:()=>R&&!R.end?$('#clk')?.textContent||'':'',open:()=>{if(R)draw()}})}
+// (only when it's the surf that's open: another sheet opened while it runs on the bar closes as always)
+dlg.addEventListener('cancel',e=>{if(!R||!dlg.querySelector('#clk,#of'))return;e.preventDefault();if(!R.end&&window.UI?.runBar)putAway()});
+function putAway(){dlg.close();UI.runBar({label:`Surf · ${badOf(R.b)?.name||'urge'}`,text:()=>!R?'':R.end?'Done · tap to log it':fm(Math.max(0,R.mins*6e4-elapsed())/6e4),open:()=>{if(R)draw()}})}
 function bell(n=1){
   try{
     AC??=new (window.AudioContext||window.webkitAudioContext)();AC.resume();
@@ -1044,7 +1053,7 @@ function waveOn(){
       sea.localToWorld(me.position.copy(at.set(0,-4.5,SEAH(0,-4.5,tm,a)+lift+.07)))};
   }).then(s=>{if(!s){c.remove();return}if(n!==WAVEN||!c.isConnected){s.dispose();c.remove();return}WAVE=s;bub.classList.add('gl');s.update(0);s.draw();s.kick()});
 }
-function draw(){window.UI?.runBar?.(null);clearInterval(RI);cancelAnimationFrame(RA);if(R.end)outcomeForm();else surfView();sheet();if(!dlg.open)dlg.showModal()}
+function draw(){window.UI?.runBar?.(null);clearInterval(RI);cancelAnimationFrame(RA);if(R.end)outcomeForm();else surfView();if(!R)return;sheet();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 
 /* Pre-filled from your patterns (pfill): with several habits, the one your urges near this hour are mostly about;
    its usual trigger now; the surf length that has worked best (else the last one used). bid = the habit you tapped,
@@ -1112,7 +1121,8 @@ function surfView(){
   <div class="fa2"><button type="button" id="sl">I slipped</button><button type="button" class="pri" id="sd">It passed</button></div></div>`;
   const len=R.mins*60000,P=SURF.map(p=>p.replace('{why}',h?.why||'you want this.').replace('{rep}',R.rep||'something good for you'));
   const tick=()=>{
-    const ms=elapsed();if(ms>=len){bell(2);navigator.vibrate?.([200,120,200]);return finish(false)}
+    const ms=elapsed();if(ms>=len){if(ms-len<9e4){bell(2);navigator.vibrate?.([200,120,200])}return finish(false)}
+    if(!$('#clk'))return;   // down on the bar, another sheet open in its place
     $('#clk').textContent=fm((len-ms)/60000);$('#pg').setAttribute('stroke-dasharray',`${(ms/len*100).toFixed(2)} 100`);
     const b=breath(ms);$('#pc').innerHTML=`${b.c}<em>${b.left}</em>`;
     $('#gp').textContent=P[Math.min(P.length-1,Math.floor(ms/len*P.length))];
@@ -1121,9 +1131,12 @@ function surfView(){
   RA=requestAnimationFrame(anim);waveOn();
   ubPick($('#ub'));
   dlg.querySelectorAll('[data-sr]').forEach(x=>x.onclick=()=>{R.rep=x.dataset.sr;R.ro=1;keepRun();dlg.querySelectorAll('[data-sr]').forEach(y=>y.classList.toggle('on',y===x));tick()});
-  const finish=slip=>{waveOff();clearInterval(RI);cancelAnimationFrame(RA);R.end=Date.now();R.slipped=slip;keepRun();wake(false);draw()};
+  // the end is when the surf ran out, however long the phone was locked after it. With another sheet open (something half
+  // typed in it, maybe) the form to log it comes when that one closes; the bar says so
+  const finish=slip=>{waveOff();clearInterval(RI);cancelAnimationFrame(RA);R.end=Math.min(Date.now(),R.t0+len);R.slipped=slip;keepRun();wake(false);
+    if(dlg.open&&!$('#clk'))dlg.addEventListener('close',()=>setTimeout(()=>{if(R?.end&&!dlg.open)draw()},350),{once:true});else draw()};
   $('#sd').onclick=()=>finish(false);$('#sl').onclick=()=>finish(true);
-  RI=setInterval(tick,250);tick();wake(true);
+  wake(true);RI=setInterval(tick,250);tick();   // tick last: a surf that ran out while the app was closed goes on to its form
 }
 // where it sits (urgemap.js): the body and a button per place. A tap marks or unmarks one, kept with the run, then
 // with the urge. In the surf and again when you log it, so an urge you'd already slipped on gets it too
@@ -1141,11 +1154,12 @@ function outcomeForm(){
    :`<p class="pos">You rode it out${R.end>R.t0?` in ${fm((R.end-R.t0)/60000)}`:''}. Each time, the loop gets weaker.</p>
      ${reps.length?`<span class="k">Swap you did</span>${cpick('rep',reps,R.rep,swapEm)}`:''}`}
    ${window.UBM?'<div class="ub" id="ub"></div>':''}
-   ${R.int==null?rpick('int','How strong was it? (1–10)'):''}
-   ${R.trig&&!R.tg?'':`<span class="k">What set it off?</span>${cpick('trig',TRIG,R.trig,x=>R.tg&&x===R.trig?'pre-filled':'')}`}
-   <label>Note<textarea name="note" rows="3" placeholder="${R.slipped?'Where, when, what would help next time.':'What helped.'}"></textarea></label>
+   ${R.int==null?rpick('int','How strong was it? (1–10)',R.dr?.int):''}
+   ${R.trig&&!R.tg?'':`<span class="k">What set it off?</span>${cpick('trig',TRIG,R.dr&&'trig'in R.dr?R.dr.trig:R.trig,x=>R.tg&&x===R.trig?'pre-filled':'')}`}
+   <label>Note<textarea name="note" rows="3" placeholder="${R.slipped?'Where, when, what would help next time.':'What helped.'}">${esc(R.dr?.note||'')}</textarea></label>
    <div class="fa2"><button type="button" class="ghost" id="ox">Discard</button>${R.slipped?'':'<button type="button" id="os">Actually slipped</button><button type="button" id="oo" hidden>Save &amp; open</button>'}<button class="pri">Save</button></div></form>`;
   const f=$('#of');ubPick($('#ub'));
+  f.addEventListener('input',()=>{const D=R.dr={note:f.elements.note.value};if(dlg.querySelector('[data-n=int]'))D.int=rval('int');if(dlg.querySelector('[data-c=trig]'))D.trig=cval('trig');keepRun()});
   $('#ox').onclick=async()=>{if(await UI.confirm({title:'Discard this urge?',body:'It ends without being logged.',ok:'Discard',cancel:'Keep it',danger:true})){clearRun();dlg.close()}};
   $('#os')&&($('#os').onclick=()=>{R.slipped=true;keepRun();draw()});
   // the swap lives in another app: save, then go there
@@ -1170,8 +1184,9 @@ function outcomeForm(){
 /* ---------- manual entry ---------- */
 function entryForm(t,from){
   if(!S.bad.length&&!S.good.length)return habitsForm();
+  const own=g=>!LINKS[g.link];   // logged here, not in its own app
   // "Log again" (from): the same event, habit and trigger, now; how strong the urge was is this one's to rate
-  const d=t||(from?{t:from.t,at:Date.now(),b:from.b,g:from.g,int:null,trig:from.trig||'',note:''}:{t:'done',at:Date.now(),b:S.bad[0]?.id,g:S.good[0]?.name,int:null,trig:'',note:''});
+  const d=t||(from?{t:from.t,at:Date.now(),b:from.b,g:from.g,int:null,trig:from.trig||'',note:''}:{t:S.good.some(own)||!S.bad.length?'done':'resist',at:Date.now(),b:S.bad[0]?.id,g:S.good.find(own)?.name,int:null,trig:'',note:''});
   dlg.innerHTML=`<form id="ef"><h3>${t?'Edit':'New'} entry</h3>
   <div class="fgrid">
    <label>Event<select name="t"><option value="done"${d.t==='done'?' selected':''}>Good habit done</option><option value="resist"${d.t==='resist'?' selected':''}>Urge beaten</option><option value="slip"${d.t==='slip'?' selected':''}>Slip</option></select></label>
@@ -1184,7 +1199,12 @@ function entryForm(t,from){
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
   ${t?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(t.id)}">Delete entry</button>`:''}<div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#ef'),e=f.elements;
-  const sync=()=>f.querySelectorAll('[data-t]').forEach(l=>l.hidden=!l.dataset.t.includes(e.t.value.charAt(0)));
+  let ty0=e.t.value;
+  const sync=ev=>{f.querySelectorAll('[data-t]').forEach(l=>l.hidden=!l.dataset.t.includes(e.t.value.charAt(0)));
+    // the good habit is the entry itself for "done", but only the swap you did, if any, for an urge: that one you pick
+    if(ev?.target===e.t&&!t&&e.t.value!==ty0){if(ty0==='done')e.g.value='';else if(e.t.value==='done')e.g.value=S.good.find(own)?.name||'';ty0=e.t.value}
+    const lg=e.t.value==='done'&&!(t&&t.g===e.g.value)&&LINKS[S.good.find(x=>x.name===e.g.value)?.link];
+    $('#pv').innerHTML=lg?`<b class="amb">Log ${esc(e.g.value)} in ${AN(lg.app)}: it ticks off here by itself</b>`:''};
   f.addEventListener('input',sync);sync();
   f.onsubmit=ev=>{
     ev.preventDefault();const ty=e.t.value,v={t:ty,at:new Date(e.when.value).getTime(),note:e.note.value.trim()};
@@ -1216,6 +1236,8 @@ function exportCSV(){
     ...T.map(e=>[dtl(e.at),{done:'good habit',resist:'urge beaten',slip:'slip'}[e.t],badOf(e.b)?.name||'',e.g||'',e.t==='done'?doneDet(e):'',e.src||'',e.int??'',e.trig||'',(e.body||[]).join(' '),e.note||''])];
   dl(`rewire-${ymd(new Date())}.csv`,rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv');
 }
+// the sample's day notes; taking the sample out again takes the ones that still read exactly like these
+const SMILE={7:'A full week without a slip.',30:'30 days clean.',60:'60 days. Evenings feel longer.',90:'90 days. Didn\'t think I\'d get here.'},SREL='Work stress is back and so are the urges. Phone stays out of the bedroom again.';
 function sample(){
   // a year of quitting PMO: four or five urges a day at first, strong ones, with a slip most days of the first weeks;
   // fewer and weaker as the months go on, a relapse in the stressful spring, and by now about one mild urge a day. Late
@@ -1225,7 +1247,7 @@ function sample(){
   // never writes demo data into them). Fixed seed: the same sample every time, only the dates move.
   let s=20251110;const rnd=()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),(s^=s>>>16)>>>0)/4294967296);
   const pick=a=>a[Math.floor(rnd()*a.length)],gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
-  const now=new Date(),id=uid(),at=(ago,h,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-ago,h,m).getTime();
+  const now=new Date(),id='smp'+uid(),at=(ago,h,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-ago,h,m).getTime();
   S.bad=[{id,name:'PMO',why:'More energy and focus, and feeling in control again.',cost:30,unit:'min',goal:90,start:at(364,8,0),reps:['Mind session','Study session','Training session']}];
   S.good=[{name:'Mind session',target:1,link:'mind'},{name:'Study session',target:1,link:'study'},{name:'Training session',target:1,link:'workout'}];S.lv=3;
   // each time of day: how likely an urge falls there, its usual triggers and the swap that tends to follow
@@ -1254,16 +1276,27 @@ function sample(){
       const slip=slips&&!i;if(slip)e.int=Math.max(e.int,7);
       const mins=slip?pick([1,3,3]):pick([3,3,3,5,5,1,10]);
       const body=window.UBM?felt(e.trig,e.int):null;
-      S.log.push({id:uid(),at:e.t,t:slip?'slip':'resist',b:id,int:e.int,trig:e.trig,mins,...(body?{body}:{}),note:slip&&rnd()<.5?pick(SN):'',...(slip?{}:rnd()<.72?{g:rnd()<.8?e.swap:pick(S.bad[0].reps)}:{})})});
+      S.log.push({id:'smp'+uid(),at:e.t,t:slip?'slip':'resist',b:id,int:e.int,trig:e.trig,mins,...(body?{body}:{}),note:slip&&rnd()<.5?pick(SN):'',...(slip?{}:rnd()<.72?{g:rnd()<.8?e.swap:pick(S.bad[0].reps)}:{})})});
     // the day's note at the milestones of a clean run, and after a slip in the spring
-    if(E.length&&slips){since=0;if(wk===17&&(364-ago)%7===0)S.notes[key]??='Work stress is back and so are the urges. Phone stays out of the bedroom again.'}
-    else{since++;clean=Math.max(clean,since);const M={7:'A full week without a slip.',30:'30 days clean.',60:'60 days. Evenings feel longer.',90:'90 days. Didn\'t think I\'d get here.'};
-      if(M[since]&&since===clean)S.notes[key]??=M[since]}
+    if(E.length&&slips){since=0;if(wk===17&&(364-ago)%7===0)S.notes[key]??=SREL}
+    else{since++;clean=Math.max(clean,since);
+      if(SMILE[since]&&since===clean)S.notes[key]??=SMILE[since]}
   }
   // very early in the morning nothing has happened yet today: log one beaten urge just before now
-  const e=Date.now()-15*6e4;if(e>=at(0,0,0)&&!S.log.some(x=>x.at>=at(0,0,0)))S.log.push({id:uid(),at:e,t:'resist',b:id,int:3,trig:'Phone in hand',mins:3,g:'Training session',note:''});
+  const e=Date.now()-15*6e4;if(e>=at(0,0,0)&&!S.log.some(x=>x.at>=at(0,0,0)))S.log.push({id:'smp'+uid(),at:e,t:'resist',b:id,int:3,trig:'Phone in hand',mins:3,g:'Training session',note:''});
   save();boot();
 }
+// the sample taken out again (UI.sampled, ARCHITECTURE.md 2oo): its entries and the day notes that came with it; mine
+// stay. So do the habits, but the one it said I started a year ago starts now: the clean days on it were the sample's (at
+// my own first entry on it, if there is one). Edit habits has the date. Returns the way back
+UI.sampled({app:'rewire',what:['entry','entries'],also:'its day notes',close:()=>dlg.close(),take(){
+  const x=UI.sampleIn('rewire',S.log),L=S.log.filter(e=>x.ids.has(e.id)),own=[...Object.values(SMILE),SREL],N=Object.entries(S.notes).filter(([,v])=>own.includes(v)),was=S.bad.map(b=>[b.id,b.start]);
+  S.log=S.log.filter(e=>!x.ids.has(e.id));N.forEach(([d])=>delete S.notes[d]);
+  S.bad.forEach(b=>{if(!x.has(b.id))return;const f=S.log.filter(e=>e.b===b.id).reduce((a,e)=>Math.min(a,e.at),Date.now());b.start=f});
+  U.range='all';U.h='all';U.page=0;U.x={};save();boot();
+  return()=>{const has=new Set(S.log.map(e=>e.id));S.log=[...L.filter(e=>!has.has(e.id)),...S.log];S.notes={...Object.fromEntries(N),...S.notes};
+    was.forEach(([id,t])=>{const b=badOf(id);if(b)b.start=t});save();boot()};
+}});
 
 /* ---------- events ---------- */
 /* ---------- settings: everything that used to sit in the footer, behind the header's SETTINGS button ---------- */
@@ -1294,7 +1327,7 @@ function review(day){
     :`no urges${S.bad.length?'. A clean day.':'.'}`)+`</p>`+
     (st.goal&&cur?`<p>${isT?'My clean streak stands at':'At the end of the day my clean streak was'} <b>${cd?pl(cd,'day'):span(cur)}</b>, against a goal of ${st.goal} days.</p>`:'')+
     (G.length?`<p>Good habits: I hit the target on <b>${hit.length} of ${G.length}</b>${s.done?` (${pl(s.done,'check-off')} in all)`:''}.</p>`:'')+
-    (sv?`<p>Beating those urges saved me about <b class="pos">${sv}</b>.</p>`:''));
+    (sv?`<p>Beating ${R.length===1?'that urge':'those urges'} saved me about <b class="pos">${sv}</b>.</p>`:''));
   // in context: the previous 14 days (from the first day in the log), this week, the goal
   const P=[];for(let i=1;i<=14;i++){const k=ymd(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-i));if(!all.length||k<all[0].day)break;P.push(k)}
   const an=P.length?avg(P.map(k=>(A.D[k]?.r||0)+(A.D[k]?.s||0))):null,PI=all.filter(e=>e.int!=null&&e.t!=='done'&&P.includes(e.day)).map(e=>e.int),ui=avg(PI),di=s.int;
@@ -1308,7 +1341,7 @@ function review(day){
     (W.length||left!=null?`<p>${W.length?`Week to date (since Monday): I beat ${wr} of ${pl(W.length,'urge')} (${pct(wr,W.length)}). `:''}`+
       (left==null?'':left>0?`${pl(left,'day')} to go to my ${st.goal}-day goal.`:`I've reached my ${st.goal}-day goal.`)+`</p>`:''));
   // the day in order
-  const rows=T.map(e=>`<li>${hm(e.at)} · `+(e.t==='done'?`<b class="pos">Did ${esc(e.g)}</b>${doneDet(e)?' · '+esc(doneDet(e)):''}${e.src?` · via ${e.src}`:''}`
+  const rows=T.map(e=>`<li>${hm(e.at)} · `+(e.t==='done'?`<b class="pos">Did ${esc(e.g)}</b>${doneDet(e)?' · '+esc(doneDet(e)):''}${e.src?` · via ${AN(e.src)}`:''}`
     :`<b class="${e.t==='slip'?'neg':'pos'}">${e.t==='slip'?'Slipped':'Beat an urge'}</b> · ${nm(e)}${e.int!=null?` · strength ${e.int}/10`:''}${e.trig?` · ${esc(e.trig)}`:''}${e.body?.length&&window.UBM?` · felt in ${esc(UBM.words(e.body))}`:''}`)+
     (e.t==='resist'&&e.g||e.note?`<span class="tr"> ${e.t==='resist'&&e.g?`swapped in ${esc(e.g)}`:''}${e.t==='resist'&&e.g&&e.note?' · ':''}${e.note?`<q>${esc(e.note)}</q>`:''}</span>`:'')+`</li>`).join('');
   out+=sec('How it unfolded',T.length?`<ol>${rows}</ol>`:'');
@@ -1327,7 +1360,7 @@ function review(day){
   else if(top&&swAll>=5)good.push(`${esc(top[0])} has now helped me beat ${swAll} urges.`);
   L.forEach(e=>look.push(`Slipped at ${hm(e.at)} (${nm(e)}${e.trig?`, after ${esc(e.trig)}`:''}${e.int!=null?`, strength ${e.int}/10`:''})${e.note?` — <q>${esc(e.note)}</q>`:''}. What came just before it?`));
   if(tt&&tt[1]>=2)look.push(`${esc(tt[0])} set off ${tt[1]} of the ${pl(Ug.length,'urge')}.`);
-  if(inDh)look.push(`${inDh===1?'One urge':inDh+' urges'} came in the ${hr(dh)} hour, when most of my urges come.`);
+  if(inDh&&hx>=3&&A.hours.reduce((a,n)=>a+n,0)>=5)look.push(`${inDh===1?'One urge':inDh+' urges'} came in the ${hr(dh)} hour, when most of my urges come.`);
   if(miss.length)look.push(`${isT?'Not done yet':'Missed'}: ${miss.map(x=>`${esc(x.g.name)} (${x.n} of ${x.tg})`).join(', ')}.`);
   if(stronger)look.push(`Urges were stronger than usual (${f1(di)} vs ${f1(ui)}).`);
   out+=sec('What went well',good.length?li(good):'<p>Nothing stands out in the numbers. Some days are about getting through, and that counts.</p>');
@@ -1345,7 +1378,7 @@ function review(day){
   if(L.length)q.push(`What happened in the ten minutes before the ${hm(L[0].at)} slip? Where could I have stepped in?`);
   if(trq)q.push(`What will I do instead next time ${esc(trq)} hits around ${hr(qh)}?`);
   if(stronger)q.push(`Urges ran stronger ${the}. Was it sleep, stress, or something around me?`);
-  if(miss.length)q.push(`What got in the way of ${and(miss.map(x=>esc(x.g.name)))}? Could a smaller version fit tomorrow?`);
+  if(miss.length)q.push(isT?`When will I fit in ${and(miss.map(x=>esc(x.g.name)))} today?`:`What got in the way of ${and(miss.map(x=>esc(x.g.name)))}? Could a smaller version fit tomorrow?`);
   if(!L.length&&R.length){const b=big||R[0];q.push(`What helped most with the ${hm(b.at)} urge? How can I set that up again?`)}
   q.push('One thing to keep doing tomorrow. One thing to change.');
   out+=sec('Questions to answer',`<ol>${q.map(x=>`<li>${x}</li>`).join('')}</ol>`);
@@ -1376,7 +1409,8 @@ function settingsForm(){
     ${UI.appearance()}
     <div><span><b>Sync</b><small>${window.ISXSync?.state==='ok'?'On · this app syncs across your devices':'Keep every app the same on all your devices'}</small></span><span class="ui-set-btns"><button type="button" data-a="sync">Sync…</button></span></div>
     <div><span><b>Backup</b><small>Saved on this device. Download a copy, or restore one.</small></span><span class="ui-set-btns"><button type="button" data-a="bak">Back up JSON</button><button type="button" data-a="imp">Restore</button></span></div>
-    <div><span><b>Delete everything</b><small>Removes all of this app's data on this device.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
+    ${UI.sampleRow()}
+    <div><span><b>Delete everything</b><small>Removes all of this app's data ${window.ISXSync?.state==='ok'?'on every device you sync':'on this device'}.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
   </div>
   <div class="fa2"><button type="button" class="pri" data-a="x">Done</button></div>`;
   dlg.showModal();
@@ -1390,17 +1424,19 @@ function weekRev(){
     const ks=Array.from({length:7},(_,i)=>W.add(ws,i)),T=L.filter(e=>ks.includes(day(e))),by=k=>T.filter(e=>day(e)===k);
     if(!T.length)return {days:ks.map(k=>({k}))};
     const res=T.filter(e=>e.t==='resist'),sl=T.filter(e=>e.t==='slip'),gd=T.filter(isDone),UR=T.filter(urge),ints=UR.filter(e=>e.int!=null).map(e=>+e.int);
-    const past=ks.filter(k=>k<=ymd(new Date())),slipD=past.filter(k=>by(k).some(e=>e.t==='slip')),clean=past.length-slipD.length,rate=UR.length?Math.round(res.length/UR.length*100):null;
+    // clean days count from the date it's clean since, or the first entry
+    const first=ymd(new Date(Math.min(...S.bad.map(b=>b.start),...L.map(e=>e.at)))),past=W.counted(ws,first),slipD=past.filter(k=>by(k).some(e=>e.t==='slip')),clean=past.length-slipD.length,rate=UR.length?Math.round(res.length/UR.length*100):null;
     const tr={};UR.forEach(e=>{if(e.trig){const o=tr[e.trig]??={n:0,s:0};o.n++;if(e.t==='slip')o.s++}});const T3=Object.entries(tr).sort((a,b)=>b[1].n-a[1].n).slice(0,3);
     const hr={};UR.forEach(e=>{const h=new Date(e.at).getHours();hr[h]=(hr[h]||0)+1});const hh=Object.entries(hr).sort((a,b)=>b[1]-a[1])[0],hl=h=>{h=+h;return `${h%12||12} ${h<12?'AM':'PM'}`};
     const wk={};L.filter(urge).forEach(e=>{const o=wk[W.mon(day(e))]??={u:0,s:0};o.u++;if(e.t==='slip')o.s++});const pw=Object.keys(wk).filter(w=>w<ws).sort().slice(-8),au=avg(pw.map(w=>wk[w].u)),as=avg(pw.map(w=>wk[w].s));
     const max=Math.max(...ks.map(k=>by(k).filter(urge).length),1);
     const days=ks.map(k=>{const D=by(k),r=D.filter(e=>e.t==='resist').length,s=D.filter(e=>e.t==='slip').length,g=D.filter(isDone).length;
-      return {k,n:r||g?[r?`${r} beaten`:'',g?pl(g,'good habit'):''].filter(Boolean).join(' · '):'',v:s?pl(s,'slip'):'Clean',bar:(r+s)/max,cls:s?'neg':'pos'}});
+      return !past.includes(k)?{k}:{k,n:r||g?[r?`${r} beaten`:'',g?pl(g,'good habit'):''].filter(Boolean).join(' · '):'',v:s?pl(s,'slip'):'Clean',bar:(r+s)/max,cls:s?'neg':'pos'}});
     const good=[],look=[],q=['What is my one focus for next week?'];
     if(!sl.length)good.push(`No slips: <b>${pl(clean,'clean day')}</b>.`);
     if(rate!=null&&rate>=90)good.push(`I beat <b>${rate}%</b> of urges (${res.length} of ${UR.length}).`);
-    if(au!=null&&UR.length<au*.8)good.push(`Fewer urges than my usual week (${UR.length} against ${Math.round(au)}).`);
+    const left=W.left(ws);
+    if(au!=null&&UR.length<au*.8&&!left)good.push(`Fewer urges than my usual week (${UR.length} against ${Math.round(au)}).`);
     if(gd.length)good.push(`Good habits done ${pl(gd.length,'time')}.`);
     if(sl.length)look.push(`Slipped on ${and(slipD.map(wd))}${sl.some(e=>e.trig)?` (${[...new Set(sl.map(e=>e.trig).filter(Boolean))].map(esc).join(', ')})`:''}.`);
     if(hh&&hh[1]>=3)look.push(`Most urges came around <b>${hl(hh[0])}</b> (${hh[1]}).`);
@@ -1409,7 +1445,7 @@ function weekRev(){
     if(hh&&hh[1]>=3)q.push(`What can I have ready for ${hl(hh[0])}?`);
     q.push('One thing to repeat next week. One thing to cut.');
     return {week:`${pl(clean,'clean day')}${sl.length?` and ${pl(slipD.length,'day')} with a slip`:', no slips'}. I beat <b>${res.length}</b> urge${res.length===1?'':'s'}${rate!=null?` (${rate}% of them)`:''}${ints.length?`, average strength ${Math.round(avg(ints)*10)/10} / 10`:''}. Good habits done ${pl(gd.length,'time')}.`,
-      context:au!=null?`Over my last ${pl(pw.length,'week')} I averaged ${Math.round(au)} urges and ${Math.round(as*10)/10} slips a week, so this week had ${UR.length>au*1.1?'<b>more</b>':UR.length<au*.9?'<b>fewer</b>':'<b>about as many</b>'} urges.`:'',
+      context:au!=null?`${pw.length>1?`Over my last ${pw.length} weeks I averaged`:'The week before I had'} ${pl(Math.round(au),'urge')} and ${pl(Math.round(as*10)/10,'slip')}${pw.length>1?' a week':''}${left?`. This week has ${pl(left,'day')} left.`:`, so this week had ${UR.length>au*1.1?'<b>more</b>':UR.length<au*.9?'<b>fewer</b>':'<b>about as many</b>'} urges.`}`:'',
       days,good,look,more:T3.length?[['Triggers',`<p>${T3.map(([t,o])=>`${esc(t)} <b>${o.n}</b>${o.s?` · ${pl(o.s,'slip')}`:''}`).join(' · ')}.</p>`]]:[],questions:q};
   }});
 }
@@ -1422,7 +1458,7 @@ const ACT={
   rvcopy:()=>{const t=reviewText();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Review copied'),()=>toast('Copy failed — select the text instead'))},
   done:v=>doneForm(S.good.find(x=>x.name===v)||{name:v,target:1}),
   bak:()=>dl(`rewire-backup-${ymd(new Date())}.json`,JSON.stringify(S),'application/json'),
-  clear:()=>UI.confirm({title:'Delete everything?',body:'All habits, entries and notes on this device are deleted. Back up first if you might want them.',ok:'Delete all',danger:true})
+  clear:()=>UI.confirm({title:'Delete everything?',body:`All habits, entries and notes are deleted${window.ISXSync?.state==='ok'?', on your other devices too':' from this device'}. Back up first if you might want them.`,ok:'Delete all',danger:true})
     .then(ok=>{if(ok){S={bad:[],good:[],log:[],notes:{}};save();U.range='all';U.h='all';U.x={};boot()}}),
   prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(Date.now());render()},
   day:v=>{U.range=U.range===v?'all':v;U.page=0;render()},
@@ -1525,7 +1561,9 @@ function showPlan(){
   p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   p.classList.remove('hi');void p.offsetWidth;p.classList.add('hi');p.querySelector('button')?.focus({preventScroll:true});
 }
-function boot(){linkAll();renameAll();setMonth(S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now());render();planReg()}
+// the calendar opens on this month, also on its first days, before anything is logged in it; on the last month with entries
+// only when they're older than that (an imported or restored log)
+function boot(){linkAll();renameAll();const last=S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now();setMonth(Date.now()-last<32*864e5?Date.now():last);planReg();render()}   // the plan first, so Up next is today's from the first paint (ui.js upNext)
 boot();
 if(R)draw();
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
@@ -1567,6 +1605,8 @@ function heroToday(){
 // back in the app (an iPhone home-screen app resumes where it was, maybe the next day): today, the clean time and the
 // danger hour are drawn again for now
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+// and at midnight with the app left open: today's habits are today's
+{let d0=ymd(new Date());setInterval(()=>{const d=ymd(new Date());if(d!==d0&&!document.hidden){d0=d;render()}},6e4)}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
