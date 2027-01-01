@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-i46GPdEN5JGrujQcpYASZekrZdbNyGSMXUtd7xVXJR4='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-G6Re0/hspFCaR3BLO2L/pkHhUz7a/pDDu83eS5NuSQI='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1388,7 +1388,7 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('Nothing to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · ${dlabel(day)}</h3>
+  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next day">&gt;</button></div>
     <div id="rvb">${review(day)}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
@@ -1607,7 +1607,9 @@ function heroToday(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 // and at midnight with the app left open: today's habits are today's
 {let d0=ymd(new Date());setInterval(()=>{const d=ymd(new Date());if(d!==d0&&!document.hidden){d0=d;render()}},6e4)}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// at once if the page has loaded: this script waits for the database, so with a year of data it starts after the page's load
+// event, and the worker that makes the app open offline was never registered on a new device
+if('serviceWorker' in navigator){const sw=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});document.readyState==='complete'?sw():addEventListener('load',sw)}
 </script>
 </body>
 </html>
