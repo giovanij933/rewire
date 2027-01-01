@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-8f01ulwcd/Awteyyf7UyVB6jhsGNar0A+qgw2Arp5KA='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-N4b3YwsNC3gzCWAbu6MxWeF4qIZu+uyqaSIgR6bMo3A='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -504,8 +504,8 @@ const dlabel=s=>FMT.dmy.format(pd(s));
 const tfmt=ms=>FMT.dt.format(ms);
 const n1=v=>FMT.n1.format(+v);
 const fm=m=>{const t=Math.max(0,Math.round(m*60));return `${Math.floor(t/60)}:${pad(t%60)}`};
-const span=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`};
-const money=(v,u)=>u==='min'?(v>=60?`${Math.floor(v/60)}h ${Math.round(v%60)}m`:`${Math.round(v)}m`):'$'+FMT.n0.format(Math.round(v));
+const span=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d'+(h?` ${h}h`:''):h?h+'h'+(m?` ${m}m`:''):m+'m'};
+const money=(v,u)=>{v=Math.round(v);return u==='min'?(v>=60?Math.floor(v/60)+'h'+(v%60?` ${v%60}m`:''):v+'m'):'$'+FMT.n0.format(v)};
 const HRS=[],hr=h=>h==null?'—':HRS[h]??=new Date(2000,0,1,h).toLocaleTimeString('en-US',{hour:'numeric'});   // 24 labels, each made once
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
