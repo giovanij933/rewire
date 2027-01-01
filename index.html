@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-G6Re0/hspFCaR3BLO2L/pkHhUz7a/pDDu83eS5NuSQI='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-8f01ulwcd/Awteyyf7UyVB6jhsGNar0A+qgw2Arp5KA='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1290,12 +1290,14 @@ function sample(){
 // stay. So do the habits, but the one it said I started a year ago starts now: the clean days on it were the sample's (at
 // my own first entry on it, if there is one). Edit habits has the date. Returns the way back
 UI.sampled({app:'rewire',what:['entry','entries'],also:'its day notes',close:()=>dlg.close(),take(){
-  const x=UI.sampleIn('rewire',S.log),L=S.log.filter(e=>x.ids.has(e.id)),own=[...Object.values(SMILE),SREL],N=Object.entries(S.notes).filter(([,v])=>own.includes(v)),was=S.bad.map(b=>[b.id,b.start]);
+  const x=UI.sampleIn('rewire',S.log),L=S.log.filter(e=>x.ids.has(e.id)),own=[...Object.values(SMILE),SREL],N=Object.entries(S.notes).filter(([,v])=>own.includes(v)),was=S.bad.map(b=>({...b})),seen=new Map(),twin=new Map();
   S.log=S.log.filter(e=>!x.ids.has(e.id));N.forEach(([d])=>delete S.notes[d]);
+  // a sample loaded on each of two devices left its habit twice: one stays, with my entries on either
+  S.bad=S.bad.filter(b=>{const k=b.name.trim().toLowerCase(),f=x.has(b.id)&&seen.get(k);if(!f){if(x.has(b.id))seen.set(k,b.id);return true}S.log.forEach(e=>{if(e.b===b.id){twin.set(e.id,b.id);e.b=f}});return false});
   S.bad.forEach(b=>{if(!x.has(b.id))return;const f=S.log.filter(e=>e.b===b.id).reduce((a,e)=>Math.min(a,e.at),Date.now());b.start=f});
   U.range='all';U.h='all';U.page=0;U.x={};save();boot();
   return()=>{const has=new Set(S.log.map(e=>e.id));S.log=[...L.filter(e=>!has.has(e.id)),...S.log];S.notes={...Object.fromEntries(N),...S.notes};
-    was.forEach(([id,t])=>{const b=badOf(id);if(b)b.start=t});save();boot()};
+    S.log.forEach(e=>{if(twin.has(e.id))e.b=twin.get(e.id)});S.bad=[...was.map(w=>({...(badOf(w.id)||w),start:w.start})),...S.bad.filter(b=>!was.some(w=>w.id===b.id))];save();boot()};
 }});
 
 /* ---------- events ---------- */
