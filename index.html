@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-N4b3YwsNC3gzCWAbu6MxWeF4qIZu+uyqaSIgR6bMo3A='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-1uNejudDteckgxqNv4asSqRJW1qqqG9QHDqfD3hUhTM='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -182,11 +182,13 @@ a.btn.sm{padding:2px 7px;font-size:11px}
 .gp{text-align:center;min-height:3em;margin:4px 0 10px;font-size:14px;line-height:1.5}
 .lnk{border:0;padding:0;background:none;color:var(--accent-text);text-decoration:underline;font-size:11px;letter-spacing:0}
 .lnk:hover{color:var(--accent-text)}
-fieldset{border:1px solid var(--line);padding:12px;margin:0 0 12px;min-width:0}
-legend{color:var(--text-primary);font-size:11px;letter-spacing:.06em;padding:0 6px}
+/* the Habits sheet's parts, one per habit to break and one for the good ones: a head over its fields, no box around them */
+fieldset{border:0;padding:0;margin:0 0 26px;min-width:0}
+legend{padding:0;margin-bottom:12px}
 fieldset>label{margin-bottom:10px}
 .pair{display:flex;gap:6px}.pair input{flex:1;min-width:0}.pair select{width:auto!important}
 .grow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.grow select[name=gl]{flex:1 0 100%;font-size:12px;color:var(--dim)}.grow input[name=gn]{flex:1;min-width:0}.grow input[name=gt]{width:64px}
+.gown{display:flex;gap:8px;margin:-2px 0 12px}.gown input{flex:1;min-width:0}
 #hf .hbrk>#ab{width:100%;margin-bottom:12px;min-height:48px;font-size:15px;letter-spacing:0}
 /* a wide screen puts what you're breaking and what you're building side by side: one above the other in the 560 px
    sheet, Habits ran two screens down on a computer */
@@ -216,6 +218,8 @@ dialog.ss .ub{display:flex;align-items:center;gap:16px;margin:0 0 10px;text-alig
 dialog.ss .bub:has(~.ub){width:min(62vw,260px);margin-bottom:14px}
 dialog.ss .ub .k{display:block;margin-bottom:6px}dialog.ss .ub .chips{gap:6px;margin:0}dialog.ss .ub .chips button{padding:7px 10px;font-size:12px}
 .ubm{display:flex;gap:18px;align-items:center}.ubm .hb i.ubl{background:color-mix(in srgb,var(--accent) 40%,var(--track))}.ubm .ub-fig{height:190px;flex:none}.ubm>div{flex:1;min-width:0}.ubm+p{margin:14px 0 0;font-size:13px;line-height:1.5}
+/* in a quarter of an iPad's width the body stands over its list, not beside it */
+@media (min-width:1001px) and (max-width:1279px){.ubm{flex-direction:column;align-items:stretch;gap:2px;margin-top:12px}.ubm .ub-fig{height:170px;align-self:center}.ubm>div{flex:none}}
 dialog.ss .rate{gap:6px;margin:6px 0 20px}
 dialog.ss .rate button{padding:10px 0}
 dialog.ss label{margin-bottom:6px}
@@ -282,9 +286,10 @@ dialog.rvd{width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .rv blockquote{margin:0 0 8px;padding:2px 0 2px 12px;border-left:2px solid var(--border);white-space:pre-wrap}
 .cd.p,.cd.n{color:var(--tx)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
 .nm{color:var(--tx);font-weight:500}
-/* the log: the name cell is the phone's first line (ui.css, table.ui-lg), so wider screens hide it and every value sits under
+/* the log: the name cell is a two-line row's first line (ui.css, table.ui-lg), so screens over 1000 px hide it and every value sits under
    its heading; on phones a note gets its own line under the summary */
-@media (min-width:641px){table.ui-lg td.lh{display:none}}
+@media (min-width:1001px){table.ui-lg td.lh{display:none}}
+@media (min-width:1001px) and (max-width:1080px){table.ui-lg tbody td:nth-child(7){width:99%;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}   /* the note takes what the other columns leave */
 table.ui-lg .lpn{margin-top:2px;color:var(--text-secondary);font-style:italic;white-space:normal}
 /* no habit to break yet: the card's Start is the one main button. The header's Urge would only have opened the habits */
 html.ui-first body header.top .acts>[data-a=urge]{display:none}
@@ -326,7 +331,7 @@ const TRIG=['Boredom','Stress','Tired','Lonely','Anxious','Phone in hand','After
 // the other ISIONXXX apps share this site, so their logs can be read here (read-only)
 const APPS={
   MIND:{repo:'MEDITATE',key:'isx.mind.v1',rows:s=>s?.log,at:e=>e.at,
-    det:e=>[e.mins?`${e.mins} min`:'',e.tech,e.pre!=null&&e.post!=null?`mood ${e.pre}→${e.post}`:'']},
+    det:e=>[e.mins?`${e.mins} min`:'',e.tech,e.pre!=null&&e.post!=null?`mood ${e.pre} → ${e.post}`:'']},
   TRAINING:{repo:'TRAINING',key:'isx.training.v1',rows:s=>s?.log,at:e=>e.at,
     det:(e,s)=>e.type==='C'?[e.ex,e.mins?`${e.mins} min`:'',e.dist?`${e.dist} ${s?.du||'mi'}`:'',e.rpe?`RPE ${e.rpe}`:'']
       :[e.ex,e.type==='W'?`${e.sets}×${e.reps} @ ${e.load} ${s?.wu||'lb'}`:e.type==='S'?`${e.sets}×${e.reps}s hold`:`${e.sets}×${e.reps}`,e.rpe?`RPE ${e.rpe}`:'']},
@@ -471,7 +476,7 @@ function linked(){
       const day=ymd(new Date(at));if(L.day){if(seen.has(day))return;seen.add(day)}
       // a day-level link (a workout, a day of trades) is one row for the day: what the day held, not its first entry's
       const nm=L.day?[...new Set(by[day].map(x=>x.ex||x.contract).filter(Boolean))]:[];
-      out.push({id:'lk-'+g.link+(g.ex||'')+'-'+at,at,t:'done',g:g.name,src:L.app,ro:1,det:nm.length>1?`${nm.slice(0,2).join(' · ')}${nm.length>2?` + ${nm.length-2} more`:''}`:detail(APPS[L.app].det(e,src)),note:e.note||''});
+      out.push({id:'lk-'+g.link+(g.ex||'')+'-'+at,at,t:'done',g:g.name,src:L.app,ro:1,det:nm.length>1?`${nm.slice(0,2).join(', ')}${nm.length>2?` + ${nm.length-2} more`:''}`:detail(APPS[L.app].det(e,src)),note:e.note||''});
     });
   });
   return out;
@@ -504,8 +509,8 @@ const dlabel=s=>FMT.dmy.format(pd(s));
 const tfmt=ms=>FMT.dt.format(ms);
 const n1=v=>FMT.n1.format(+v);
 const fm=m=>{const t=Math.max(0,Math.round(m*60));return `${Math.floor(t/60)}:${pad(t%60)}`};
-const span=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d'+(h?` ${h}h`:''):h?h+'h'+(m?` ${m}m`:''):m+'m'};
-const money=(v,u)=>{v=Math.round(v);return u==='min'?(v>=60?Math.floor(v/60)+'h'+(v%60?` ${v%60}m`:''):v+'m'):'$'+FMT.n0.format(v)};
+const span=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d'+(h?` ${h}h`:''):h?h+'h'+(m?` ${m}m`:''):m+' min'};
+const money=(v,u)=>{v=Math.round(v);return u==='min'?(v>=60?Math.floor(v/60)+'h'+(v%60?` ${v%60}m`:''):v+' min'):'$'+FMT.n0.format(v)};
 const HRS=[],hr=h=>h==null?'—':HRS[h]??=new Date(2000,0,1,h).toLocaleTimeString('en-US',{hour:'numeric'});   // 24 labels, each made once
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -732,6 +737,7 @@ function stack0(cols,at){
 const xval=k=>U.x[k];
 const xk=f=>f.slice(0,f.indexOf(':')),xon=f=>xval(xk(f))!=null&&String(xval(xk(f)))===f.slice(f.indexOf(':')+1),xoff=f=>xval(xk(f))!=null&&!xon(f);
 const xa=f=>` role="button" tabindex="0" aria-pressed="${xon(f)}" data-a="xf" data-v="${esc(f)}"`;
+const cnt=n=>n<1e3?String(n):n.toLocaleString('en-US');   // a count: 1,477 good habits
 const lg=(dot,label,a,b='',f,t)=>`<div class="lg${f?' pick'+(xon(f)?' on':''):''}"${f?xa(f):''}${t?` title="${esc(t)}"`:''}><i class="dot ${dot}"></i><span>${label}</span><b>${a}</b><em>${b}</em></div>`;
 const ev=(label,val,v,f,t)=>`<div class="ev${f?' pick'+(xon(f)?' on':''):''}"${f?xa(f):''}${t?` title="${esc(t)}"`:''}><span><i class="dot ${v>0?'bgp':v<0?'bgn':'bgd'}"></i> ${label}</span><b class="${v>0?'pos':v<0?'neg':''}">${val}</b></div>`;
 const kv=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
@@ -749,7 +755,7 @@ function calendar(){
       if(d<1||d>dim){h+='<div class="cd off"></div>';continue}
       const k=`${y}-${pad(m+1)}-${pad(d)}`,x=D[k];
       if(x){wr+=x.r;ws+=x.s;wg+=x.g;mr+=x.r;mg+=x.g;if(x.s)sl++}const ok=k>=since&&k<=today?!x?.s:x&&!x.s;if(ok){cl++;wc++}
-      h+=`<button class="cd${c<5?'':' we'}${x?.s?' n':ok?' p':''}${k===U.range?' sel':''}${k===today?' now':''}" data-a="day" data-v="${k}"><span>${d}${S.notes[k]?' <i class="amb">*</i>':''}</span>${x||ok?`<b class="${x?.s?'neg':'pos'}">${x?.s?x.s+' slip'+(x.s>1?'s':''):'clean'}</b>${x?`<em>${x.r} beat · ${x.g} good</em>`:''}`:''}</button>`;
+      h+=`<button class="cd${c<5?'':' we'}${x?.s?' n':ok?' p':''}${k===U.range?' sel':''}${k===today?' now':''}" data-a="day" data-v="${k}"><span>${d}${S.notes[k]?' <i class="amb">*</i>':''}</span>${x||ok?`<b class="${x?.s?'neg':'pos'}">${x?.s?x.s+' slip'+(x.s>1?'s':''):'clean'}</b>${x?`<em>${x.r} beat<span class="cx"> · </span>${x.g} good</em>`:''}`:''}</button>`;
     }
     h+=`<div class="cd wk">${wr+ws+wg+wc?`<b class="${ws?'neg':'pos'}">${ws?ws+' slip'+(ws>1?'s':''):'clean'}</b><em>${wr} beat</em>`:'<em>—</em>'}</div>`;
   }
@@ -770,13 +776,13 @@ function today(){
     return `<div class="trow"><div><b>${esc(b.name)}</b><div class="dim">${span(st.cur)} clean · ${u.filter(e=>e.t==='resist').length} beaten today</div></div>${S.bad.length>1?`<button data-a="urge" data-v="${b.id}">Urge</button>`:''}</div>`}).join('');
   const cnt=g=>L.filter(e=>isDone(e)&&e.g===g.name).length,left=S.good.filter(g=>cnt(g)<(g.target||1)),fin=S.good.filter(g=>cnt(g)>=(g.target||1));
   const good=left.map(g=>{const D=L.filter(e=>isDone(e)&&e.g===g.name).sort((a,b)=>a.at-b.at),n=D.length,tg=g.target||1;
-    const dl=D.slice(-3).map(e=>`<div class="dd">✓ ${new Date(e.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}${doneDet(e)?' · '+esc(doneDet(e)):''}${e.note?` <span class="dim">— ${esc(e.note.length>48?e.note.slice(0,47)+'…':e.note)}</span>`:''}</div>`).join('');
+    const dl=D.slice(-3).map(e=>{const P=[`✓ ${new Date(e.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`,...esc(doneDet(e)||'').split(' · ')].filter(Boolean);if(e.note)P.push(P.pop()+` <span class="dim">— ${esc(e.note.length>48?e.note.slice(0,47)+'…':e.note)}</span>`);return `<div class="dd">${UI.segs(P)}</div>`}).join('');
     const lk=LINKS[g.link],none=lk&&!appRows(lk.app);
     return `<div class="trow"><div><b class="${n>=tg?'pos':''}">${esc(g.name)}</b><div class="dim">${n} / ${tg} today${n>=tg?' ✓':''}${lk?` · via ${AN(lk.app)}${none?` · nothing in ${AN(lk.app)} yet`:''}`:''}</div>${dl}</div>
      <span class="tb">${doneBtn(g)}</span></div>`}).join('');
   // under Up next's danger-hour row (UI.upNext, the same card in every app): the habits, to log as you go. The ones
   // done today fold into a line at the end, so the list is what's left (the log and TODAY have the times)
-  const done=fin.length?`<p class="nxd"><span class="pos">✓</span> Done today: ${fin.map(g=>`<b>${esc(g.name)}</b>`).join(' · ')}</p>`:'';
+  const done=fin.length?`<p class="nxd">${UI.segs(fin.map((g,i)=>`${i?'':'<span class="pos">✓</span> Done today: '}<b>${esc(g.name)}</b>`))}</p>`:'';
   return `<div class="nxh"><div class="sec first">Breaking</div>${bad||'<p class="dim">No habit to break yet</p>'}
    <div class="sec">Building</div>${S.good.length?good+(left.length?'':`<p class="dim">All ${S.good.length} good habits done today.</p>`)+done:'<p class="dim">No good habits yet</p>'}
    <div class="calf"><span class="dim">${new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</span><button data-a="habits">Edit habits</button></div></div>`;
@@ -797,7 +803,7 @@ function whereCard(T){
   const st=L.filter(([,v])=>v.ni>=3).sort((a,b)=>b[1].i/b[1].ni-a[1].i/a[1].ni)[0];
   return `<div class="card"><p class="h">Where urges sit</p><div class="k">${M.length?`Where you felt ${M.length} urge${M.length===1?'':'s'}`:'Where you feel them'}</div>
   ${M.length?`<div class="ubm">${UBM.fig(top?[top]:[],lit.filter(k=>k!==top))}<div>${L.map(([k,v])=>`<div class="ev pick${U.x.body===k?' on':''}"${xa('body:'+k)}><span>${esc(UBM.name(k))}</span><b>${pct(v.n,M.length)}${v.ni?` <span class="dim">· ${(v.i/v.ni).toFixed(1)} avg</span>`:''}</b></div><div class="hb"><i class="${k===top?'bga':'ubl'}" style="width:${(v.n/L[0][1].n*100).toFixed(1)}%"></i></div>`).join('')}</div></div>
-  ${st?`<p>Your strongest urges sit in the <b>${esc(UBM.name(st[0]).toLowerCase())}</b>: ${(st[1].i/st[1].ni).toFixed(1)} / 10 on average over ${st[1].n} urge${st[1].n===1?'':'s'}, ${st[1].r} beaten.</p>`:''}`
+  ${st?UI.nobr(`<p>Your strongest urges sit in the <b>${esc(UBM.name(st[0]).toLowerCase())}</b>: ${(st[1].i/st[1].ni).toFixed(1)} / 10 on average over ${st[1].n} urge${st[1].n===1?'':'s'}, ${st[1].r} beaten.</p>`):''}`
   :`<div class="ubm">${UBM.fig()}<div><p class="dim">While you surf an urge, tap where you feel it: chest, stomach, hands. Over time this shows where your urges sit, and which place holds the strongest ones.</p></div></div>`}</div>`;
 }
 function table(T){
@@ -849,7 +855,7 @@ function render(){
   const trend=s.early!=null&&s.late!=null&&s.urges>=4?s.late-s.early:null;
   // a card that sets a filter leaves that filter out, so it keeps every option and highlights the chosen one
   const se=stats(view(true,'ev')),sc=stats(view(true,'dres')),sh=stats(view(true,'hour')),stg=stats(view(true,'trig')),Tg=view(true,'g'),Tb=view(true,'band').filter(e=>e.int!=null);
-  const dk=s.dk,hoursMax=Math.max(...sh.hours),danger=hoursMax?sh.hours.indexOf(hoursMax):null;
+  const dk=s.dk,hoursMax=Math.max(...sh.hours),danger=hoursMax>1&&sh.hours.indexOf(hoursMax)===sh.hours.lastIndexOf(hoursMax)?sh.hours.indexOf(hoursMax):null;
   // the first four good habits, in the order you keep them (plus the chosen one), so rows don't jump as filters change
   const gc=S.good.map(g=>[g.name,Tg.filter(e=>isDone(e)&&e.g===g.name).length]),gs=gc.slice(0,4);
   if(U.x.g&&!gs.some(([k])=>k===U.x.g))gs.push(gc.find(([k])=>k===U.x.g));
@@ -868,29 +874,29 @@ function render(){
  <div class="card"><p class="h">Clean streak</p><div class="k">Since last slip</div><div class="big pos">${S.bad.length?span(st.cur):'—'}</div>
   ${gauge([[gf,'sg',0,`${span(st.cur)} clean of a ${st.goal}-day goal`]],st.goal?Math.round(gf*100)+'%':'—','of goal')}
   ${lg('bgp','Current',span(st.cur))}${lg('bgd','Best',span(st.best))}${lg('bgd','Goal',(st.goal||'—')+' days')}</div>
- <div class="card"><p class="h">Resist rate</p><div class="k">Urges logged</div><div class="big">${s.urges}</div>
+ <div class="card"><p class="h">Resist rate</p><div class="k">Urges logged</div><div class="big">${cnt(s.urges)}</div>
   ${gauge([[se.urges?se.r/se.urges:0,'sg','ev:resist',`Beaten: ${se.r}`],[se.urges?se.s/se.urges:0,'sr','ev:slip',`Slipped: ${se.s}`]],pct(se.r,se.urges),'beaten')}
   ${lg('bgp','Beaten',se.r,pct(se.r,se.urges),'ev:resist')}${lg('bgn','Slipped',se.s,pct(se.s,se.urges),'ev:slip')}${lg('bgd','Clean days',sc.cleanDays,pct(sc.cleanDays,sc.dk.length),'dres:clean','Days with no slip — click to show only these')}</div>
- <div class="card"><p class="h">Good habits</p><div class="k">Done in range</div><div class="big">${s.done}</div>
+ <div class="card"><p class="h">Good habits</p><div class="k">Done in range</div><div class="big">${cnt(s.done)}</div>
   ${gauge([[tgt?Math.min(1,dn/tgt):0,'sg',0,`Today: ${dn} of ${tgt} done`]],tgt?`${dn}/${tgt}`:'—','today')}
   ${gs.map(([k,n])=>lg('bgp',esc(k),n,'','g:'+k)).join('')||lg('bgd','None yet','—')}</div>
  <div class="card"><p class="h">Saved</p><div class="k">By urges beaten</div><div class="big pos">${sv}</div>
   ${ev('Urges beaten',s.r,s.r,'ev:resist')}${ev('Avg urge strength',s.int==null?'—':s.int.toFixed(1)+' / 10',0,'',`Average of ${s.urges} urge${s.urges===1?'':'s'}, 1–10`)}
   ${ev('Urge strength trend',trend==null?'—':(trend<=0?'▼ ':'▲ ')+Math.abs(trend).toFixed(1),trend==null?0:-trend,'','Later half of urges vs earlier half · lower is better')}
-  <div class="ev rule${danger==null?'':' pick'+(U.x.hour===danger?' on':'')}"${danger==null?'':xa('hour:'+danger)}><span class="dim">Busiest hour</span><b class="amb">${hr(danger)}</b></div></div>
+  <div class="ev rule${danger==null?'':' pick'+(U.x.hour===danger?' on':'')}"${danger==null?'':xa('hour:'+danger)}><span class="dim">Busiest hour</span><b${danger==null?'':' class="amb"'}>${danger==null?'No pattern yet':hr(danger)}</b></div></div>
 </section>
 <section class="g g21">${calendar()}
  <div class="card"><p class="h">Triggers</p><div class="k">What sets urges off</div>
   ${stg.trig.length?stg.trig.slice(0,7).map(([k,v])=>`<div class="ev pick${U.x.trig===k?' on':''}"${xa('trig:'+k)}><span>${esc(k)}</span><b>${v.n} <span class="${v.s?'neg':'dim'}">· ${pct(v.s,v.n)} slip</span></b></div><div class="hb"><i class="${v.s/v.n>.5?'bgn':'bga'}" style="width:${(v.n/stg.trig[0][1].n*100).toFixed(1)}%"></i></div>`).join(''):ND}</div>
 </section>
 <section class="g g21">
- <div class="card"><div class="rowh"><div><p class="h">Urges per day</p><div class="big">${s.urges}</div></div>
-  <div class="eqs">${kv('Beaten',`<span class="pos">${s.r}</span>`)}${kv('Slipped',`<span class="neg">${s.s}</span>`)}${kv('Good habits',s.done)}${kv('Days',dk.length)}</div></div>
+ <div class="card"><div class="rowh"><div><p class="h">Urges per day</p><div class="big">${cnt(s.urges)}</div></div>
+  <div class="eqs">${kv('Beaten',`<span class="pos">${s.r}</span>`)}${kv('Slipped',`<span class="neg">${s.s}</span>`)}${kv('Good habits',cnt(s.done))}${kv('Days',dk.length)}</div></div>
   ${stack(dk.map(k=>[[s.D[k].r,'fp'],[s.D[k].s,'fn']]),dayAt(dk,dk,(_,k)=>tday(k),(i0,i1)=>tavg(dk.slice(i0,i1))))}</div>
- <div class="card"><p class="h">Urges by hour</p><div class="k">Busiest hour of day</div><div class="big amb">${hr(danger)}</div>${stack0(sh.hours.map(v=>[[v,'fa']]),hrAt)}<div class="hl"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
+ <div class="card"><p class="h">Urges by hour</p><div class="k">Busiest hour of day</div><div class="big${danger==null?'':' amb'}">${danger==null?'No pattern yet':hr(danger)}</div>${stack0(sh.hours.map(v=>[[v,'fa']]),hrAt)}<div class="hl"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
 </section>
 <section class="g g3">
- <div class="card"><p class="h">Wins</p><div class="k">Urges beaten + good habits, cumulative</div><div class="big pos">${s.r+s.done}</div>
+ <div class="card"><p class="h">Wins</p><div class="k">Urges beaten + good habits, cumulative</div><div class="big pos">${cnt(s.r+s.done)}</div>
   ${(()=>{const v=dk.reduce((a,k)=>(a.push((a.at(-1)||0)+s.D[k].r+s.D[k].g),a),[]);return line(v,'cg',dayAt(dk,v,(n,k)=>`${n} wins so far · ${s.D[k].r} beaten, ${s.D[k].g} good`,(i0,i1)=>`${v[i1-1]} wins so far`))})()}</div>
  <div class="card"><p class="h">Urge strength</p><div class="k">Average per day · lower is better</div><div class="big">${s.int==null?'—':s.int.toFixed(1)}</div>
   ${(()=>{const v=dki.map(k=>r2(s.D[k].i/s.D[k].n));return line(v,'ca',dayAt(dki,v,(n,k)=>`avg ${n.toFixed(1)} over ${s.D[k].n} urge${s.D[k].n===1?'':'s'}`,(i0,i1)=>{const K=dki.slice(i0,i1),N=K.reduce((a,k)=>a+s.D[k].n,0),I=K.reduce((a,k)=>a+s.D[k].i,0);return `avg ${(I/(N||1)).toFixed(1)} over ${N} urge${N===1?'':'s'}`}))})()}
@@ -927,7 +933,8 @@ function habitsForm(pick){
      <span class="k">Linked to your apps — ticks itself off when you log there</span>
      <div class="chips">${Object.entries(LINKS).filter(([k,l])=>!l.hide&&!G.some(g=>g.link===k)).map(([k,l])=>`<button type="button" data-link="${k}">+ ${esc(l.name)} <span class="dim">· ${AN(l.app)}</span></button>`).join('')}</div>
      <span class="k">Other good habits</span>
-     <div class="chips">${GOOD.filter(n=>!G.some(g=>g.name===n)).map(n=>`<button type="button" data-add="${esc(n)}">+ ${esc(n)}</button>`).join('')}<input id="gnew" placeholder="Your own" aria-label="Your own good habit" style="width:150px"><button type="button" id="gadd">Add</button></div>
+     <div class="chips">${GOOD.filter(n=>!G.some(g=>g.name===n)).map(n=>`<button type="button" data-add="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>
+     <div class="gown"><input id="gnew" placeholder="Your own" aria-label="Your own good habit"><button type="button" id="gadd">Add</button></div>
      <p class="dim">The number next to each one is how many times a day you aim for.</p>
     </fieldset></div>
     <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
@@ -1151,7 +1158,7 @@ function outcomeForm(){
   const h=badOf(R.b),reps=swaps(h);
   dlg.innerHTML=`<form id="of"><h3>${R.slipped?'Slipped':'Urge passed'} · ${esc(h?.name||'')}</h3>
    ${R.slipped?`<p class="dim">A slip is data, not a verdict. Note what happened. The streak restarts now, and the next urge is a fresh chance.</p>`
-   :`<p class="pos">You rode it out${R.end>R.t0?` in ${fm((R.end-R.t0)/60000)}`:''}. Each time, the loop gets weaker.</p>
+   :`<p class="pos" style="margin:0 0 20px;text-align:center">You rode it out${R.end>R.t0?` in ${fm((R.end-R.t0)/60000)}`:''}. Each time, the loop gets weaker.</p>
      ${reps.length?`<span class="k">Swap you did</span>${cpick('rep',reps,R.rep,swapEm)}`:''}`}
    ${window.UBM?'<div class="ub" id="ub"></div>':''}
    ${R.int==null?rpick('int','How strong was it? (1–10)',R.dr?.int):''}
@@ -1221,7 +1228,7 @@ function entryForm(t,from){
   dlg.showModal();
 }
 function noteForm(day){
-  dlg.innerHTML=`<form id="nf"><h3>Notes · ${dlabel(day)}</h3><textarea name="n" rows="10" placeholder="What was hard today. What helped. What to try tomorrow.">${esc(S.notes[day]||'')}</textarea>
+  dlg.innerHTML=`<form id="nf"><h3>${UI.rvTitle('Notes',day)}</h3><textarea name="n" rows="10" placeholder="What was hard today. What helped. What to try tomorrow.">${esc(S.notes[day]||'')}</textarea>
   <div class="fa2"><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   $('#nf').addEventListener('submit',ev=>{ev.preventDefault();const v=ev.target.elements.n.value.trim();if(v)S.notes[day]=v;else delete S.notes[day];save();dlg.close();render()});
   dlg.showModal();
@@ -1343,9 +1350,9 @@ function review(day){
     (W.length||left!=null?`<p>${W.length?`Week to date (since Monday): I beat ${wr} of ${pl(W.length,'urge')} (${pct(wr,W.length)}). `:''}`+
       (left==null?'':left>0?`${pl(left,'day')} to go to my ${st.goal}-day goal.`:`I've reached my ${st.goal}-day goal.`)+`</p>`:''));
   // the day in order
-  const rows=T.map(e=>`<li>${hm(e.at)} · `+(e.t==='done'?`<b class="pos">Did ${esc(e.g)}</b>${doneDet(e)?' · '+esc(doneDet(e)):''}${e.src?` · via ${AN(e.src)}`:''}`
-    :`<b class="${e.t==='slip'?'neg':'pos'}">${e.t==='slip'?'Slipped':'Beat an urge'}</b> · ${nm(e)}${e.int!=null?` · strength ${e.int}/10`:''}${e.trig?` · ${esc(e.trig)}`:''}${e.body?.length&&window.UBM?` · felt in ${esc(UBM.words(e.body))}`:''}`)+
-    (e.t==='resist'&&e.g||e.note?`<span class="tr"> ${e.t==='resist'&&e.g?`swapped in ${esc(e.g)}`:''}${e.t==='resist'&&e.g&&e.note?' · ':''}${e.note?`<q>${esc(e.note)}</q>`:''}</span>`:'')+`</li>`).join('');
+  const rows=T.map(e=>`<li>`+UI.segs([hm(e.at),...e.t==='done'?[`<b class="pos">Did ${esc(e.g)}</b>`,...esc(doneDet(e)||'').split(' · '),e.src&&`via ${AN(e.src)}`]
+    :[`<b class="${e.t==='slip'?'neg':'pos'}">${e.t==='slip'?'Slipped':'Beat an urge'}</b>`,nm(e),e.int!=null&&`strength ${e.int}/10`,e.trig&&esc(e.trig),e.body?.length&&window.UBM&&`felt in ${esc(UBM.words(e.body))}`]])+
+    (e.t==='resist'&&e.g||e.note?`<span class="tr"><span class="ui-sr"> · </span>${UI.segs([e.t==='resist'&&e.g&&`swapped in ${esc(e.g)}`,e.note&&`<q>${esc(e.note)}</q>`])}</span>`:'')+`</li>`).join('');
   out+=sec('How it unfolded',T.length?`<ol>${rows}</ol>`:'');
   // what went well / what to look at
   const sw={};R.forEach(e=>{if(e.g)sw[e.g]=(sw[e.g]||0)+1});const top=Object.entries(sw).sort((a,b)=>b[1]-a[1])[0];
@@ -1390,9 +1397,9 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('Nothing to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3>
+  dlg.innerHTML=`<div class="rvh"><h3>${UI.rvTitle('Daily review',day)}</h3>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next day">&gt;</button></div>
-    <div id="rvb">${review(day)}</div>
+    <div id="rvb">${UI.nobr(review(day))}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
   if(!dlg.open)dlg.showModal();
   dlg.scrollTop=0;
@@ -1596,7 +1603,7 @@ function heroToday(){
       tile('week','Week',wk,pct(wk.r,wk.urges),wk.urges?`${wk.r} of ${pl(wk.urges,'urge')}`:'no urges yet'),
       tile('month','Month',mo,pct(mo.r,mo.urges),pl(mo.s,'slip')),
       tile('year','Year',yr,pct(yr.r,yr.urges),pl(yr.s,'slip'))],
-    action:{label:'Urge',attrs:{'data-a':'urge'}},
+    action:{label:'▶ Urge',attrs:{'data-a':'urge'}},
     log:L.map(e=>({at:e.at,tag:e.t==='slip'?'Slip':e.t==='resist'?'Urge beaten':'Good habit',text:e.t==='done'?`${e.g}${e.src?' · via '+AN(e.src):''}`:`${badOf(e.b)?.name||''}${e.g?' → '+e.g:''}`,tone:e.t==='slip'?'neg':'pos'}))});
 }
 // a redraw replaces the button that had focus (the + Done or Edit a closed form hands focus back to): focus its twin
